@@ -1,0 +1,2268 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radiopaedia rPoster Takip</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --panel: #111c33;
+  --panel2: #0b1224;
+  --text: #e5e7eb;
+  --muted: #94a3b8;
+  --line: rgba(148, 163, 184, .22);
+  --accent: #38bdf8;
+  --accent2: #22c55e;
+  --danger: #fb7185;
+  --warning: #fbbf24;
+  --shadow: 0 18px 50px rgba(0,0,0,.35);
+  --radius: 18px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: radial-gradient(circle at top left, rgba(56,189,248,.22), transparent 34rem), radial-gradient(circle at top right, rgba(34,197,94,.13), transparent 30rem), var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+a { color: inherit; }
+button, input, select, textarea { font: inherit; }
+.header {
+  position: sticky; top: 0; z-index: 20;
+  backdrop-filter: blur(16px);
+  background: rgba(15, 23, 42, .82);
+  border-bottom: 1px solid var(--line);
+}
+.wrap { max-width: 1240px; margin: 0 auto; padding: 20px; }
+.hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 18px; align-items: stretch; }
+.titleCard, .statsCard, .panel {
+  background: linear-gradient(180deg, rgba(17,28,51,.96), rgba(11,18,36,.96));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.titleCard { padding: 24px; }
+h1 { margin: 0 0 8px 0; font-size: clamp(26px, 3vw, 44px); letter-spacing: -.04em; }
+.subtitle { color: var(--muted); margin: 0; line-height: 1.55; max-width: 78ch; }
+.badges { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
+.badge {
+  display:inline-flex; align-items:center; gap:6px;
+  padding: 7px 10px; border:1px solid var(--line); border-radius:999px;
+  color:#cbd5e1; background:rgba(255,255,255,.03); font-size:13px;
+}
+.statsCard { padding: 20px; display: grid; gap: 14px; }
+.bigProgress {
+  height: 18px; border-radius: 999px; overflow:hidden; background: rgba(148,163,184,.18); border:1px solid var(--line);
+}
+.bigProgress > div { height:100%; width:0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .25s ease; }
+.statGrid { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
+.statBox { padding: 12px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.03); }
+.statBox strong { display:block; font-size:26px; letter-spacing:-.03em; }
+.statBox span { color: var(--muted); font-size:12px; }
+.controls { display:grid; grid-template-columns: 1.3fr .8fr .8fr .8fr; gap: 10px; margin-top: 16px; }
+.input, select {
+  width:100%; color:var(--text); background:rgba(15,23,42,.7); border:1px solid var(--line); border-radius: 13px;
+  padding: 12px 13px; outline: none;
+}
+.input:focus, select:focus, textarea:focus { border-color: rgba(56,189,248,.65); box-shadow: 0 0 0 3px rgba(56,189,248,.12); }
+.toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-top: 12px; align-items:center; }
+.btn {
+  border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text); border-radius: 12px;
+  padding: 10px 12px; cursor:pointer; transition: .16s ease; text-decoration:none; display:inline-flex; gap:7px; align-items:center;
+}
+.btn:hover { transform: translateY(-1px); border-color: rgba(56,189,248,.5); background: rgba(56,189,248,.08); }
+.btn.primary { background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.38); }
+.btn.green { background: rgba(34,197,94,.12); border-color: rgba(34,197,94,.35); }
+.btn.danger { background: rgba(251,113,133,.1); border-color: rgba(251,113,133,.35); }
+.btn.small { padding: 7px 9px; border-radius:10px; font-size: 13px; }
+.layout { display:grid; grid-template-columns: 275px 1fr; gap: 18px; margin-top: 18px; align-items:start; }
+.side { position: sticky; top: 205px; padding: 14px; }
+.side h2 { margin: 8px 8px 12px; font-size: 15px; color:#cbd5e1; }
+.yearCards { display:grid; gap:8px; }
+.yearBtn { width:100%; text-align:left; display:flex; justify-content:space-between; align-items:center; }
+.catList { margin-top:12px; display:grid; gap:6px; max-height: 58vh; overflow:auto; padding-right: 4px; }
+.catItem {
+  width:100%; text-align:left; border:1px solid transparent; background:transparent; color:var(--muted); padding:8px 9px; border-radius: 10px; cursor:pointer;
+  display:flex; justify-content:space-between; gap:8px;
+}
+.catItem:hover, .catItem.active { color:var(--text); border-color:var(--line); background:rgba(255,255,255,.035); }
+.main { display:grid; gap: 14px; }
+.summaryLine { display:flex; justify-content:space-between; align-items:center; gap:10px; color:var(--muted); padding: 0 4px; flex-wrap:wrap; }
+.group { overflow:hidden; }
+.groupHeader {
+  display:flex; justify-content:space-between; align-items:center; gap:14px; padding: 14px 16px;
+  border-bottom:1px solid var(--line); background:rgba(255,255,255,.025);
+}
+.groupTitle { font-weight:700; }
+.groupMeta { color:var(--muted); font-size:13px; white-space:nowrap; }
+.posterList { display:grid; }
+.poster {
+  display:grid; grid-template-columns: auto 1fr auto; gap:12px; align-items:start;
+  padding: 13px 16px; border-bottom:1px solid rgba(148,163,184,.13); background: rgba(15,23,42,.24);
+  cursor: pointer;
+}
+.poster:hover { background: rgba(56,189,248,.07); }
+.poster:last-child { border-bottom:0; }
+.poster.done { background: rgba(34,197,94,.06); }
+.checkbox {
+  appearance:none; width: 22px; height:22px; border-radius:7px; border:1.5px solid var(--line); cursor:pointer; margin-top:2px;
+  display:grid; place-items:center; background: rgba(255,255,255,.03);
+}
+.checkbox:checked { background: linear-gradient(135deg, var(--accent2), #16a34a); border-color: transparent; }
+.checkbox:checked:after { content:'✓'; color:white; font-weight:800; font-size:15px; }
+.posterTitle { margin:0; font-weight:650; line-height:1.35; }
+.posterTitleTr { margin:6px 0 0 0; color:#bae6fd; font-size:14px; line-height:1.42; }
+.poster.done .posterTitle { text-decoration: line-through; color: #a7f3d0; }
+.posterMeta { display:flex; gap:8px; flex-wrap:wrap; margin-top:7px; color:var(--muted); font-size:12px; }
+.pill { border:1px solid var(--line); border-radius:999px; padding:3px 7px; background:rgba(255,255,255,.025); }
+.actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+.noteBtn.hasNote { border-color: rgba(251,191,36,.5); color:#fde68a; background: rgba(251,191,36,.08); }
+.empty { padding: 42px 20px; text-align:center; color:var(--muted); }
+.noteDialog {
+  border:1px solid var(--line); border-radius:18px; padding:0; width:min(660px, calc(100vw - 28px)); background:var(--panel2); color:var(--text); box-shadow:var(--shadow);
+}
+.noteDialog::backdrop { background: rgba(2,6,23,.72); backdrop-filter: blur(5px); }
+.modalHead { padding:16px 18px; border-bottom:1px solid var(--line); }
+.modalHead h3 { margin:0 0 6px; font-size:18px; }
+.modalHead p { margin:0; color:var(--muted); font-size:13px; }
+.modalBody { padding:18px; display:grid; gap:12px; }
+textarea { width:100%; min-height:170px; resize:vertical; color:var(--text); background:rgba(15,23,42,.7); border:1px solid var(--line); border-radius: 14px; padding:12px; outline:none; }
+.modalFoot { display:flex; justify-content:flex-end; gap:10px; padding: 0 18px 18px; }
+.toast { position: fixed; right: 18px; bottom: 18px; background: #0b1224; border:1px solid var(--line); border-radius:14px; padding:12px 14px; box-shadow:var(--shadow); opacity:0; transform:translateY(12px); pointer-events:none; transition:.2s; z-index: 50; }
+.toast.show { opacity:1; transform:translateY(0); }
+.footer { color:var(--muted); font-size:13px; margin: 24px 0 10px; line-height:1.5; }
+.fileInput { display:none; }
+@media (max-width: 920px) {
+  .hero, .layout { grid-template-columns:1fr; }
+  .side { position: static; }
+  .controls { grid-template-columns:1fr 1fr; }
+}
+@media (max-width: 620px) {
+  .wrap { padding: 12px; }
+  .controls { grid-template-columns:1fr; }
+  .statGrid { grid-template-columns:1fr; }
+  .poster { grid-template-columns:auto 1fr; }
+  .actions { grid-column:2; justify-content:flex-start; }
+}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="wrap">
+    <div class="hero">
+      <section class="titleCard">
+        <h1>Radiopaedia rPoster Takip</h1>
+        <p class="subtitle">2025, 2024 ve 2023 rPoster listeleri için kişisel okuma takibi. İngilizce başlıkların altında Türkçe çevirileri de gösterilir. Tikler, notlar ve ilerleme bilgisi sadece bu tarayıcıda saklanır. Dosyayı bilgisayarında açman yeterli.</p>
+        <div class="badges">
+          <span class="badge">☑ Okundu tikleri</span>
+          <span class="badge">📝 Poster notu</span>
+          <span class="badge">🔎 Arama ve filtre</span>
+          <span class="badge">💾 JSON yedekleme</span>
+        </div>
+      </section>
+      <section class="statsCard">
+        <div>
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:end;margin-bottom:8px">
+            <strong id="overallLabel">0%</strong>
+            <span id="overallText" style="color:var(--muted)">0 / 0 okundu</span>
+          </div>
+          <div class="bigProgress"><div id="overallBar"></div></div>
+        </div>
+        <div class="statGrid">
+          <div class="statBox"><strong id="statTotal">0</strong><span>Toplam poster</span></div>
+          <div class="statBox"><strong id="statDone">0</strong><span>Okundu</span></div>
+          <div class="statBox"><strong id="statRemain">0</strong><span>Kalan</span></div>
+        </div>
+      </section>
+    </div>
+    <div class="controls">
+      <input id="search" class="input" placeholder="Poster başlığı, Türkçe çeviri, kategori veya yıl ara..." autocomplete="off">
+      <select id="yearFilter"></select>
+      <select id="statusFilter">
+        <option value="all">Tümü</option>
+        <option value="unread">Sadece okunmayanlar</option>
+        <option value="done">Sadece okunanlar</option>
+        <option value="noted">Not yazılanlar</option>
+      </select>
+      <select id="sortMode">
+        <option value="year-cat">Yıla ve kategoriye göre</option>
+        <option value="cat-year">Kategoriye ve yıla göre</option>
+        <option value="unread-first">Okunmayanlar üstte</option>
+        <option value="title">Başlığa göre</option>
+      </select>
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" id="markVisibleDone">Görünenleri okundu yap</button>
+      <button class="btn" id="markVisibleUnread">Görünen tikleri kaldır</button>
+      <button class="btn green" id="exportBtn">Yedek dışa aktar</button>
+      <label class="btn" for="importFile">Yedek içe aktar</label>
+      <input class="fileInput" id="importFile" type="file" accept="application/json,.json">
+      <button class="btn danger" id="resetBtn">Tüm takibi sıfırla</button>
+      <a class="btn" href="https://radiopaedia.org/courses/rposter" target="_blank" rel="noreferrer">Radiopaedia rPoster</a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="layout">
+    <aside class="panel side">
+      <h2>Yıllar</h2>
+      <div id="yearCards" class="yearCards"></div>
+      <h2>Kategoriler</h2>
+      <div id="catList" class="catList"></div>
+    </aside>
+    <section class="main">
+      <div class="summaryLine">
+        <span id="visibleSummary">0 poster gösteriliyor</span>
+        <span>İpucu: Poster satırına veya başlığa tıklayınca ilgili Radiopaedia rPoster sayfası yeni sekmede açılır.</span>
+      </div>
+      <div id="content"></div>
+      <p class="footer">Veri kaynağı: Radiopaedia rPoster sayfasındaki 2025, 2024 ve 2023 kategori listeleri. Bu dosya Radiopaedia içeriğini barındırmaz, sadece okuma takibi ve başlık listesi tutar. Başlığa tıklama bağlantısı, ilgili başlığı Radiopaedia rPoster sayfalarında aratarak postere yönlendirir.</p>
+    </section>
+  </div>
+</main>
+<dialog id="noteDialog" class="noteDialog">
+  <div class="modalHead">
+    <h3 id="noteTitle">Poster notu</h3>
+    <p id="noteMeta"></p>
+  </div>
+  <div class="modalBody">
+    <textarea id="noteText" placeholder="Bu posterden aklında kalmasını istediğin notları yaz..."></textarea>
+  </div>
+  <div class="modalFoot">
+    <button class="btn" id="closeNote">Kapat</button>
+    <button class="btn primary" id="saveNote">Notu kaydet</button>
+  </div>
+</dialog>
+<div id="toast" class="toast"></div>
+<script>
+const POSTERS = [
+  {
+    "year": 2025,
+    "category": "Abdominal Imaging",
+    "title": "Anterior abdominal wall hernias",
+    "id": "2025-abdominal-imaging-anterior-abdominal-wall-hernias",
+    "titleTr": "Anterior abdominal duvar hernileri"
+  },
+  {
+    "year": 2025,
+    "category": "Abdominal Imaging",
+    "title": "Beginner's guide to gastric band assessment",
+    "id": "2025-abdominal-imaging-beginner-s-guide-to-gastric-band-assessment",
+    "titleTr": "Gastrik band değerlendirmesi için başlangıç rehberi"
+  },
+  {
+    "year": 2025,
+    "category": "Abdominal Imaging",
+    "title": "Cyst or twist? your pattern-based approach to pancreatic cysts",
+    "id": "2025-abdominal-imaging-cyst-or-twist-your-pattern-based-approach-to-pancreatic-cysts",
+    "titleTr": "Kist mi, kıvrım mı? Pankreatik kistlere patern temelli yaklaşım"
+  },
+  {
+    "year": 2025,
+    "category": "Abdominal Imaging",
+    "title": "Decoding internal hernias: when the insider takes a detour",
+    "id": "2025-abdominal-imaging-decoding-internal-hernias-when-the-insider-takes-a-detour",
+    "titleTr": "İnternal hernileri çözümlemek: içerideki ans yolunu değiştirdiğinde"
+  },
+  {
+    "year": 2025,
+    "category": "Abdominal Imaging",
+    "title": "Gastric emergencies: essential insights for radiologists",
+    "id": "2025-abdominal-imaging-gastric-emergencies-essential-insights-for-radiologists",
+    "titleTr": "Gastrik aciller: radyologlar için temel ipuçları"
+  },
+  {
+    "year": 2025,
+    "category": "Abdominal Imaging",
+    "title": "Tracing the ureter: charting through urine's voyage on non-contrast CT",
+    "id": "2025-abdominal-imaging-tracing-the-ureter-charting-through-urine-s-voyage-on-non-contrast-ct",
+    "titleTr": "Üreteri izlemek: kontrastsız BT’de idrar yolculuğunun haritası"
+  },
+  {
+    "year": 2025,
+    "category": "Abdominal Imaging",
+    "title": "Uncovering the complexity of pancreatitis complications",
+    "id": "2025-abdominal-imaging-uncovering-the-complexity-of-pancreatitis-complications",
+    "titleTr": "Pankreatit komplikasyonlarının karmaşıklığını ortaya koymak"
+  },
+  {
+    "year": 2025,
+    "category": "Abdominal Imaging",
+    "title": "Von Hippel-Lindau disease: abdominopelvic manifestations",
+    "id": "2025-abdominal-imaging-von-hippel-lindau-disease-abdominopelvic-manifestations",
+    "titleTr": "Von Hippel-Lindau hastalığı: abdominopelvik bulgular"
+  },
+  {
+    "year": 2025,
+    "category": "Abdominal Imaging",
+    "title": "Zone wars: the PI-RADS awakens",
+    "id": "2025-abdominal-imaging-zone-wars-the-pi-rads-awakens",
+    "titleTr": "Zon savaşları: PI-RADS uyanıyor"
+  },
+  {
+    "year": 2025,
+    "category": "Breast Imaging",
+    "title": "Contrast-enhanced mammography guided biopsy: the new kid on the block!",
+    "id": "2025-breast-imaging-contrast-enhanced-mammography-guided-biopsy-the-new-kid-on-the-block",
+    "titleTr": "Kontrastlı mamografi kılavuzluğunda biyopsi: yeni oyuncu"
+  },
+  {
+    "year": 2025,
+    "category": "Breast Imaging",
+    "title": "Imaging of breast lymphoma",
+    "id": "2025-breast-imaging-imaging-of-breast-lymphoma",
+    "titleTr": "Meme lenfomasının görüntülemesi"
+  },
+  {
+    "year": 2025,
+    "category": "Breast Imaging",
+    "title": "Imaging of mammary Paget's disease",
+    "id": "2025-breast-imaging-imaging-of-mammary-paget-s-disease",
+    "titleTr": "Meme Paget hastalığının görüntülemesi"
+  },
+  {
+    "year": 2025,
+    "category": "Breast Imaging",
+    "title": "Male breasts: what to expect. A pictorial overview",
+    "id": "2025-breast-imaging-male-breasts-what-to-expect-a-pictorial-overview",
+    "titleTr": "Erkek memesi: ne beklenmeli? Resimli genel bakış"
+  },
+  {
+    "year": 2025,
+    "category": "Breast Imaging",
+    "title": "Radiological appearance of cosmetic breast procedures",
+    "id": "2025-breast-imaging-radiological-appearance-of-cosmetic-breast-procedures",
+    "titleTr": "Kozmetik meme işlemlerinin radyolojik görünümü"
+  },
+  {
+    "year": 2025,
+    "category": "Chest Imaging",
+    "title": "A mass-ive problem in the mediastinum",
+    "id": "2025-chest-imaging-a-mass-ive-problem-in-the-mediastinum",
+    "titleTr": "Mediastende “kitle”li bir problem"
+  },
+  {
+    "year": 2025,
+    "category": "Chest Imaging",
+    "title": "A quick guide to progressive pulmonary fibrosis",
+    "id": "2025-chest-imaging-a-quick-guide-to-progressive-pulmonary-fibrosis",
+    "titleTr": "Progresif pulmoner fibrozis için hızlı rehber"
+  },
+  {
+    "year": 2025,
+    "category": "Chest Imaging",
+    "title": "Atypical pulmonary cysts made simple",
+    "id": "2025-chest-imaging-atypical-pulmonary-cysts-made-simple",
+    "titleTr": "Atipik pulmoner kistleri basitleştirmek"
+  },
+  {
+    "year": 2025,
+    "category": "Chest Imaging",
+    "title": "Breathe shift: tracing lung complications post hematopoietic stem cell transplant",
+    "id": "2025-chest-imaging-breathe-shift-tracing-lung-complications-post-hematopoietic-stem-cell-transplant",
+    "titleTr": "Nefesin yön değiştirmesi: hematopoetik kök hücre nakli sonrası akciğer komplikasyonlarını izlemek"
+  },
+  {
+    "year": 2025,
+    "category": "Chest Imaging",
+    "title": "Bursting the bubble: a beginner’s guide to pneumothoraces",
+    "id": "2025-chest-imaging-bursting-the-bubble-a-beginner-s-guide-to-pneumothoraces",
+    "titleTr": "Balonu patlatmak: pnömotorakslara başlangıç rehberi"
+  },
+  {
+    "year": 2025,
+    "category": "Chest Imaging",
+    "title": "Decoding cystic lung diseases: a clinical and radiologic approach",
+    "id": "2025-chest-imaging-decoding-cystic-lung-diseases-a-clinical-and-radiologic-approach",
+    "titleTr": "Kistik akciğer hastalıklarını çözümlemek: klinik ve radyolojik yaklaşım"
+  },
+  {
+    "year": 2025,
+    "category": "Chest Imaging",
+    "title": "Pulmonary nodules: what do you need to know?",
+    "id": "2025-chest-imaging-pulmonary-nodules-what-do-you-need-to-know",
+    "titleTr": "Pulmoner nodüller: bilmen gerekenler"
+  },
+  {
+    "year": 2025,
+    "category": "Chest Imaging",
+    "title": "Smoking-related interstitial lung diseases: a comprehensive overview",
+    "id": "2025-chest-imaging-smoking-related-interstitial-lung-diseases-a-comprehensive-overview",
+    "titleTr": "Sigara ilişkili interstisyel akciğer hastalıkları: kapsamlı genel bakış"
+  },
+  {
+    "year": 2025,
+    "category": "Chest Imaging",
+    "title": "The azygos vein: a beginner's guide to imaging",
+    "id": "2025-chest-imaging-the-azygos-vein-a-beginner-s-guide-to-imaging",
+    "titleTr": "Azigos veni: görüntüleme için başlangıç rehberi"
+  },
+  {
+    "year": 2025,
+    "category": "Chest Imaging",
+    "title": "Variations in pulmonary venous anatomy",
+    "id": "2025-chest-imaging-variations-in-pulmonary-venous-anatomy",
+    "titleTr": "Pulmoner venöz anatomi varyasyonları"
+  },
+  {
+    "year": 2025,
+    "category": "Head & Neck Imaging",
+    "title": "Cochlear implants: bridging silence to sound",
+    "id": "2025-head-neck-imaging-cochlear-implants-bridging-silence-to-sound",
+    "titleTr": "Koklear implantlar: sessizlikten sese köprü kurmak"
+  },
+  {
+    "year": 2025,
+    "category": "Head & Neck Imaging",
+    "title": "Everything you need to know about thyroid nodules and their evaluation with TI-RADS",
+    "id": "2025-head-neck-imaging-everything-you-need-to-know-about-thyroid-nodules-and-their-evaluation-with-ti-r",
+    "titleTr": "Tiroid nodülleri ve TI-RADS ile değerlendirme hakkında bilmen gereken her şey"
+  },
+  {
+    "year": 2025,
+    "category": "Head & Neck Imaging",
+    "title": "Illustrated guide of pterygopalatine fossa imaging",
+    "id": "2025-head-neck-imaging-illustrated-guide-of-pterygopalatine-fossa-imaging",
+    "titleTr": "Pterigopalatin fossa görüntülemesi için resimli rehber"
+  },
+  {
+    "year": 2025,
+    "category": "Head & Neck Imaging",
+    "title": "Inflamed and unrestrained: IgG4-related diseases in the head and neck",
+    "id": "2025-head-neck-imaging-inflamed-and-unrestrained-igg4-related-diseases-in-the-head-and-neck",
+    "titleTr": "İnflame ve kontrolsüz: baş-boyunda IgG4 ilişkili hastalıklar"
+  },
+  {
+    "year": 2025,
+    "category": "Head & Neck Imaging",
+    "title": "Middle ear and surrounding masses",
+    "id": "2025-head-neck-imaging-middle-ear-and-surrounding-masses",
+    "titleTr": "Orta kulak ve çevresindeki kitleler"
+  },
+  {
+    "year": 2025,
+    "category": "Head & Neck Imaging",
+    "title": "MRI of the temporomandibular joint (TMJ): anatomy and dysfunction",
+    "id": "2025-head-neck-imaging-mri-of-the-temporomandibular-joint-tmj-anatomy-and-dysfunction",
+    "titleTr": "Temporomandibular eklem MRG’si: anatomi ve disfonksiyon"
+  },
+  {
+    "year": 2025,
+    "category": "Head & Neck Imaging",
+    "title": "Orbiting around the globe: a systematic anatomical approach to interpret the orbit on CT",
+    "id": "2025-head-neck-imaging-orbiting-around-the-globe-a-systematic-anatomical-approach-to-interpret-the-orbi",
+    "titleTr": "Glob çevresinde tur: BT’de orbit yorumlamaya sistematik anatomik yaklaşım"
+  },
+  {
+    "year": 2025,
+    "category": "Head & Neck Imaging",
+    "title": "(Peri)odontal disease: a primer for radiologists",
+    "id": "2025-head-neck-imaging-peri-odontal-disease-a-primer-for-radiologists",
+    "titleTr": "Periodontal ve peridontal hastalıklar: radyologlar için temel rehber"
+  },
+  {
+    "year": 2025,
+    "category": "Head & Neck Imaging",
+    "title": "Post-surgical orbit: key insights into expected findings and complications",
+    "id": "2025-head-neck-imaging-post-surgical-orbit-key-insights-into-expected-findings-and-complications",
+    "titleTr": "Cerrahi sonrası orbit: beklenen bulgular ve komplikasyonlara temel bakış"
+  },
+  {
+    "year": 2025,
+    "category": "Head & Neck Imaging",
+    "title": "Thyroid nodules on ultrasound: when to worry",
+    "id": "2025-head-neck-imaging-thyroid-nodules-on-ultrasound-when-to-worry",
+    "titleTr": "Ultrasonografide tiroid nodülleri: ne zaman endişelenmeli?"
+  },
+  {
+    "year": 2025,
+    "category": "Musculoskeletal Imaging",
+    "title": "Anatomical variants of the shoulder on MRI: pitfalls in diagnosis and their role in injury predisposition",
+    "id": "2025-musculoskeletal-imaging-anatomical-variants-of-the-shoulder-on-mri-pitfalls-in-diagnosis-and-their-role-",
+    "titleTr": "Omuz MRG’sinde anatomik varyantlar: tanısal tuzaklar ve yaralanma yatkınlığındaki rolleri"
+  },
+  {
+    "year": 2025,
+    "category": "Musculoskeletal Imaging",
+    "title": "Ankle trauma: approach to interpreting ankle radiographs in acute settings",
+    "id": "2025-musculoskeletal-imaging-ankle-trauma-approach-to-interpreting-ankle-radiographs-in-acute-settings",
+    "titleTr": "Ayak bileği travması: akut durumda ayak bileği grafilerini yorumlama yaklaşımı"
+  },
+  {
+    "year": 2025,
+    "category": "Musculoskeletal Imaging",
+    "title": "From cradle to cane: skeletal injuries in non-accidental trauma",
+    "id": "2025-musculoskeletal-imaging-from-cradle-to-cane-skeletal-injuries-in-non-accidental-trauma",
+    "titleTr": "Beşikten bastona: kazara olmayan travmada iskelet yaralanmaları"
+  },
+  {
+    "year": 2025,
+    "category": "Musculoskeletal Imaging",
+    "title": "Musculoskeletal eponyms",
+    "id": "2025-musculoskeletal-imaging-musculoskeletal-eponyms",
+    "titleTr": "Kas-iskelet sistemi eponimleri"
+  },
+  {
+    "year": 2025,
+    "category": "Musculoskeletal Imaging",
+    "title": "Radiological guided joint and spinal access",
+    "id": "2025-musculoskeletal-imaging-radiological-guided-joint-and-spinal-access",
+    "titleTr": "Radyoloji kılavuzluğunda eklem ve spinal girişimler"
+  },
+  {
+    "year": 2025,
+    "category": "Musculoskeletal Imaging",
+    "title": "Rotator cuff tears on ultrasound: a beginner’s guide",
+    "id": "2025-musculoskeletal-imaging-rotator-cuff-tears-on-ultrasound-a-beginner-s-guide",
+    "titleTr": "Ultrasonografide rotator manşet yırtıkları: başlangıç rehberi"
+  },
+  {
+    "year": 2025,
+    "category": "Musculoskeletal Imaging",
+    "title": "Staring into space: pareidolia in MSK imaging",
+    "id": "2025-musculoskeletal-imaging-staring-into-space-pareidolia-in-msk-imaging",
+    "titleTr": "Boşluğa bakmak: kas-iskelet görüntülemesinde pareidolia"
+  },
+  {
+    "year": 2025,
+    "category": "Neuroradiology",
+    "title": "Arterial spin labeling",
+    "id": "2025-neuroradiology-arterial-spin-labeling",
+    "titleTr": "Arteriyel spin etiketleme"
+  },
+  {
+    "year": 2025,
+    "category": "Neuroradiology",
+    "title": "Crash course: imaging the aftermath of traumatic brain injury",
+    "id": "2025-neuroradiology-crash-course-imaging-the-aftermath-of-traumatic-brain-injury",
+    "titleTr": "Hızlandırılmış kurs: travmatik beyin hasarı sonrasının görüntülenmesi"
+  },
+  {
+    "year": 2025,
+    "category": "Neuroradiology",
+    "title": "Decoding multiple sclerosis: MRI diagnostic patterns, demyelinating mimics and atypical variants unveiled",
+    "id": "2025-neuroradiology-decoding-multiple-sclerosis-mri-diagnostic-patterns-demyelinating-mimics-and-aty",
+    "titleTr": "Multipl sklerozu çözümlemek: MRG tanı paternleri, demiyelinizan taklitçiler ve atipik varyantlar"
+  },
+  {
+    "year": 2025,
+    "category": "Neuroradiology",
+    "title": "From ethanol to atrophy: alcohol-associated neuroimaging findings",
+    "id": "2025-neuroradiology-from-ethanol-to-atrophy-alcohol-associated-neuroimaging-findings",
+    "titleTr": "Etanolden atrofiye: alkol ilişkili nörogörüntüleme bulguları"
+  },
+  {
+    "year": 2025,
+    "category": "Neuroradiology",
+    "title": "Imaging brain death: the radiologist’s role in end-of-life care",
+    "id": "2025-neuroradiology-imaging-brain-death-the-radiologist-s-role-in-end-of-life-care",
+    "titleTr": "Beyin ölümünü görüntülemek: yaşam sonu bakımda radyoloğun rolü"
+  },
+  {
+    "year": 2025,
+    "category": "Neuroradiology",
+    "title": "Long segment spinal cord lesions: a pictorial review",
+    "id": "2025-neuroradiology-long-segment-spinal-cord-lesions-a-pictorial-review",
+    "titleTr": "Uzun segment spinal kord lezyonları: resimli derleme"
+  },
+  {
+    "year": 2025,
+    "category": "Neuroradiology",
+    "title": "Neurovascular conflicts: consequences of close encounters",
+    "id": "2025-neuroradiology-neurovascular-conflicts-consequences-of-close-encounters",
+    "titleTr": "Nörovasküler konfliktler: yakın temasın sonuçları"
+  },
+  {
+    "year": 2025,
+    "category": "Neuroradiology",
+    "title": "One eye down and another one staring: Horner’s syndrome",
+    "id": "2025-neuroradiology-one-eye-down-and-another-one-staring-horner-s-syndrome",
+    "titleTr": "Bir göz düşük, diğeri dik bakıyor: Horner sendromu"
+  },
+  {
+    "year": 2025,
+    "category": "Neuroradiology",
+    "title": "Posterior fossa tumors: imaging appearance and diagnostic approach",
+    "id": "2025-neuroradiology-posterior-fossa-tumors-imaging-appearance-and-diagnostic-approach",
+    "titleTr": "Posterior fossa tümörleri: görüntüleme görünümü ve tanısal yaklaşım"
+  },
+  {
+    "year": 2025,
+    "category": "Neuroradiology",
+    "title": "Stroke wars: revenge of hemorrhagic transformation",
+    "id": "2025-neuroradiology-stroke-wars-revenge-of-hemorrhagic-transformation",
+    "titleTr": "İnme savaşları: hemorajik transformasyonun dönüşü"
+  },
+  {
+    "year": 2025,
+    "category": "Obstetrics & Gynecology",
+    "title": "Acute abdominal pain in pregnancy: an imaging crash course",
+    "id": "2025-obstetrics-gynecology-acute-abdominal-pain-in-pregnancy-an-imaging-crash-course",
+    "titleTr": "Gebelikte akut abdominal ağrı: görüntüleme için hızlandırılmış kurs"
+  },
+  {
+    "year": 2025,
+    "category": "Obstetrics & Gynecology",
+    "title": "A guide to antenatal urinary tract dilatation",
+    "id": "2025-obstetrics-gynecology-a-guide-to-antenatal-urinary-tract-dilatation",
+    "titleTr": "Antenatal üriner trakt dilatasyonu için rehber"
+  },
+  {
+    "year": 2025,
+    "category": "Obstetrics & Gynecology",
+    "title": "Fetal echocardiography, a practical approach",
+    "id": "2025-obstetrics-gynecology-fetal-echocardiography-a-practical-approach",
+    "titleTr": "Fetal ekokardiyografi: pratik yaklaşım"
+  },
+  {
+    "year": 2025,
+    "category": "Obstetrics & Gynecology",
+    "title": "Illustrated guide to O-RADS US",
+    "id": "2025-obstetrics-gynecology-illustrated-guide-to-o-rads-us",
+    "titleTr": "O-RADS US için resimli rehber"
+  },
+  {
+    "year": 2025,
+    "category": "Obstetrics & Gynecology",
+    "title": "Mullerian duct anomalies: the hidden roadblocks to reproduction",
+    "id": "2025-obstetrics-gynecology-mullerian-duct-anomalies-the-hidden-roadblocks-to-reproduction",
+    "titleTr": "Müllerian kanal anomalileri: üremenin gizli engelleri"
+  },
+  {
+    "year": 2025,
+    "category": "Obstetrics & Gynecology",
+    "title": "Sonohysterography: indications, technique and findings",
+    "id": "2025-obstetrics-gynecology-sonohysterography-indications-technique-and-findings",
+    "titleTr": "Sonohisterografi: endikasyonlar, teknik ve bulgular"
+  },
+  {
+    "year": 2025,
+    "category": "Obstetrics & Gynecology",
+    "title": "Ultrasound findings after uterine artery embolization",
+    "id": "2025-obstetrics-gynecology-ultrasound-findings-after-uterine-artery-embolization",
+    "titleTr": "Uterin arter embolizasyonu sonrası ultrasonografi bulguları"
+  },
+  {
+    "year": 2025,
+    "category": "Pediatric Imaging",
+    "title": "Craniosynostosis: when the fusion is premature",
+    "id": "2025-pediatric-imaging-craniosynostosis-when-the-fusion-is-premature",
+    "titleTr": "Kraniosinostoz: füzyon erken olduğunda"
+  },
+  {
+    "year": 2025,
+    "category": "Pediatric Imaging",
+    "title": "Cyanotic congenital heart diseases: a game of blue's clues",
+    "id": "2025-pediatric-imaging-cyanotic-congenital-heart-diseases-a-game-of-blue-s-clues",
+    "titleTr": "Siyanotik konjenital kalp hastalıkları: mavi ipuçları oyunu"
+  },
+  {
+    "year": 2025,
+    "category": "Pediatric Imaging",
+    "title": "Cystic malformations of the posterior fossa: congenital causes and their differential diagnosis",
+    "id": "2025-pediatric-imaging-cystic-malformations-of-the-posterior-fossa-congenital-causes-and-their-differen",
+    "titleTr": "Posterior fossanın kistik malformasyonları: konjenital nedenler ve ayırıcı tanı"
+  },
+  {
+    "year": 2025,
+    "category": "Pediatric Imaging",
+    "title": "Little nuts, big insights: sonographic features of pediatric scrotal pathology",
+    "id": "2025-pediatric-imaging-little-nuts-big-insights-sonographic-features-of-pediatric-scrotal-pathology",
+    "titleTr": "Küçük testisler, büyük ipuçları: pediatrik skrotal patolojinin sonografik özellikleri"
+  },
+  {
+    "year": 2025,
+    "category": "Pediatric Imaging",
+    "title": "Malformations of cortical development: a radiological exploration",
+    "id": "2025-pediatric-imaging-malformations-of-cortical-development-a-radiological-exploration",
+    "titleTr": "Kortikal gelişim malformasyonları: radyolojik keşif"
+  },
+  {
+    "year": 2025,
+    "category": "Pediatric Imaging",
+    "title": "Navigating through the neonatal brain ultrasound. Essential insights for residents",
+    "id": "2025-pediatric-imaging-navigating-through-the-neonatal-brain-ultrasound-essential-insights-for-resident",
+    "titleTr": "Neonatal beyin ultrasonunda yol almak: asistanlar için temel ipuçları"
+  },
+  {
+    "year": 2025,
+    "category": "Pediatric Imaging",
+    "title": "Pediatric intussusception: a guide for the radiology trainee",
+    "id": "2025-pediatric-imaging-pediatric-intussusception-a-guide-for-the-radiology-trainee",
+    "titleTr": "Pediatrik invajinasyon: radyoloji asistanı için rehber"
+  },
+  {
+    "year": 2025,
+    "category": "Pediatric Imaging",
+    "title": "Physeal fractures: understanding growth plate injuries",
+    "id": "2025-pediatric-imaging-physeal-fractures-understanding-growth-plate-injuries",
+    "titleTr": "Fizis fraktürleri: büyüme plağı yaralanmalarını anlamak"
+  },
+  {
+    "year": 2025,
+    "category": "Pediatric Imaging",
+    "title": "SEE Wilms tumor on CT: CLAW for sign and staging",
+    "id": "2025-pediatric-imaging-see-wilms-tumor-on-ct-claw-for-sign-and-staging",
+    "titleTr": "BT’de Wilms tümörünü görmek: bulgu ve evreleme için CLAW"
+  },
+  {
+    "year": 2025,
+    "category": "Vascular & Intervention",
+    "title": "Acute aortic syndromes: a challenge!",
+    "id": "2025-vascular-intervention-acute-aortic-syndromes-a-challenge",
+    "titleTr": "Akut aortik sendromlar: zorlu bir konu"
+  },
+  {
+    "year": 2025,
+    "category": "Vascular & Intervention",
+    "title": "An introduction to prostatic artery embolization (PAE) and benign prostatic hyperplasia (BPH)",
+    "id": "2025-vascular-intervention-an-introduction-to-prostatic-artery-embolization-pae-and-benign-prostatic-hyperp",
+    "titleTr": "Prostatik arter embolizasyonu ve benign prostat hiperplazisine giriş"
+  },
+  {
+    "year": 2025,
+    "category": "Vascular & Intervention",
+    "title": "Embolization agents in interventional radiology",
+    "id": "2025-vascular-intervention-embolization-agents-in-interventional-radiology",
+    "titleTr": "Girişimsel radyolojide embolizasyon ajanları"
+  },
+  {
+    "year": 2025,
+    "category": "Vascular & Intervention",
+    "title": "Embolize to stabilize: taming hereditary hemorrhagic telangiectasia's pulmonary arteriovenous malformations",
+    "id": "2025-vascular-intervention-embolize-to-stabilize-taming-hereditary-hemorrhagic-telangiectasia-s-pulmonary-a",
+    "titleTr": "Stabilize etmek için embolize et: herediter hemorajik telenjiektazide pulmoner arteriyovenöz malformasyonları kontrol etmek"
+  },
+  {
+    "year": 2025,
+    "category": "Vascular & Intervention",
+    "title": "Interventional radiology in splenic trauma",
+    "id": "2025-vascular-intervention-interventional-radiology-in-splenic-trauma",
+    "titleTr": "Dalak travmasında girişimsel radyoloji"
+  },
+  {
+    "year": 2025,
+    "category": "Vascular & Intervention",
+    "title": "Microwave ablation for hepatocellular carcinoma: when, how, and what to look for",
+    "id": "2025-vascular-intervention-microwave-ablation-for-hepatocellular-carcinoma-when-how-and-what-to-look-for",
+    "titleTr": "Hepatosellüler karsinomda mikrodalga ablasyon: ne zaman, nasıl ve nelere bakmalı?"
+  },
+  {
+    "year": 2025,
+    "category": "Vascular & Intervention",
+    "title": "PVT: pathophysiology, vascular complications, and therapeutic approaches in portal vein thrombosis",
+    "id": "2025-vascular-intervention-pvt-pathophysiology-vascular-complications-and-therapeutic-approaches-in-portal-",
+    "titleTr": "Portal ven trombozu: patofizyoloji, vasküler komplikasyonlar ve tedavi yaklaşımları"
+  },
+  {
+    "year": 2025,
+    "category": "Vascular & Intervention",
+    "title": "Space invaders: popliteal artery entrapment syndrome",
+    "id": "2025-vascular-intervention-space-invaders-popliteal-artery-entrapment-syndrome",
+    "titleTr": "Uzay işgalcileri: popliteal arter tuzaklanma sendromu"
+  },
+  {
+    "year": 2025,
+    "category": "Vascular & Intervention",
+    "title": "TIPSS unveiled: a practical guide for beginners",
+    "id": "2025-vascular-intervention-tipss-unveiled-a-practical-guide-for-beginners",
+    "titleTr": "TIPSS’i ortaya koymak: başlangıç düzeyi için pratik rehber"
+  },
+  {
+    "year": 2025,
+    "category": "Vascular & Intervention",
+    "title": "Varicocele: diagnosis and treatment",
+    "id": "2025-vascular-intervention-varicocele-diagnosis-and-treatment",
+    "titleTr": "Varikosel: tanı ve tedavi"
+  },
+  {
+    "year": 2024,
+    "category": "Abdominal Imaging",
+    "title": "10 Must-Know In Abdominal Imaging",
+    "id": "2024-abdominal-imaging-10-must-know-in-abdominal-imaging",
+    "titleTr": "Abdominal görüntülemede bilinmesi gereken 10 temel konu"
+  },
+  {
+    "year": 2024,
+    "category": "Abdominal Imaging",
+    "title": "A Beginner's Guide To: Perianal Fistulas",
+    "id": "2024-abdominal-imaging-a-beginner-s-guide-to-perianal-fistulas",
+    "titleTr": "Perianal fistüllere başlangıç rehberi"
+  },
+  {
+    "year": 2024,
+    "category": "Abdominal Imaging",
+    "title": "An Overview Of Polyposis Syndromes",
+    "id": "2024-abdominal-imaging-an-overview-of-polyposis-syndromes",
+    "titleTr": "Polipozis sendromlarına genel bakış"
+  },
+  {
+    "year": 2024,
+    "category": "Abdominal Imaging",
+    "title": "Appendicitis: A Declassified Guide To Imaging",
+    "id": "2024-abdominal-imaging-appendicitis-a-declassified-guide-to-imaging",
+    "titleTr": "Apandisit: görüntüleme için şifresi çözülmüş rehber"
+  },
+  {
+    "year": 2024,
+    "category": "Abdominal Imaging",
+    "title": "Bowel Ultrasound",
+    "id": "2024-abdominal-imaging-bowel-ultrasound",
+    "titleTr": "Barsak ultrasonografisi"
+  },
+  {
+    "year": 2024,
+    "category": "Abdominal Imaging",
+    "title": "Complications In Renal Transplant",
+    "id": "2024-abdominal-imaging-complications-in-renal-transplant",
+    "titleTr": "Renal transplant komplikasyonları"
+  },
+  {
+    "year": 2024,
+    "category": "Abdominal Imaging",
+    "title": "Evaluation Of The Renal Mass: The Common And The Commonly Missed",
+    "id": "2024-abdominal-imaging-evaluation-of-the-renal-mass-the-common-and-the-commonly-missed",
+    "titleTr": "Renal kitle değerlendirmesi: sık görülenler ve sık gözden kaçanlar"
+  },
+  {
+    "year": 2024,
+    "category": "Abdominal Imaging",
+    "title": "Meckel's Diverticulum: Beyond The Rule Of Twos",
+    "id": "2024-abdominal-imaging-meckel-s-diverticulum-beyond-the-rule-of-twos",
+    "titleTr": "Meckel divertikülü: ikiler kuralının ötesinde"
+  },
+  {
+    "year": 2024,
+    "category": "Abdominal Imaging",
+    "title": "Resectable Or Not? Pancreatic Ductal Adenocarcinoma - With Pathologic Correlation",
+    "id": "2024-abdominal-imaging-resectable-or-not-pancreatic-ductal-adenocarcinoma-with-pathologic-correlation",
+    "titleTr": "Rezektabl mı değil mi? Pankreatik duktal adenokarsinom, patolojik korelasyonla"
+  },
+  {
+    "year": 2024,
+    "category": "Abdominal Imaging",
+    "title": "What The Radiologist Needs To Know About Vascular Disorders Of The Liver",
+    "id": "2024-abdominal-imaging-what-the-radiologist-needs-to-know-about-vascular-disorders-of-the-liver",
+    "titleTr": "Karaciğerin vasküler hastalıkları hakkında radyoloğun bilmesi gerekenler"
+  },
+  {
+    "year": 2024,
+    "category": "Breast Imaging",
+    "title": "Abbreviated Breast MRI Protocols And Clinical Experience",
+    "id": "2024-breast-imaging-abbreviated-breast-mri-protocols-and-clinical-experience",
+    "titleTr": "Kısaltılmış meme MRG protokolleri ve klinik deneyim"
+  },
+  {
+    "year": 2024,
+    "category": "Breast Imaging",
+    "title": "Beyond The Wire: Techniques For Pre-Operative Ultrasound Localization Of Impalpable Breast Lesions",
+    "id": "2024-breast-imaging-beyond-the-wire-techniques-for-pre-operative-ultrasound-localization-of-impalpab",
+    "titleTr": "Telin ötesinde: ele gelmeyen meme lezyonlarının preoperatif US lokalizasyon teknikleri"
+  },
+  {
+    "year": 2024,
+    "category": "Breast Imaging",
+    "title": "Breast Imaging In Pregnancy And Lactation",
+    "id": "2024-breast-imaging-breast-imaging-in-pregnancy-and-lactation",
+    "titleTr": "Gebelik ve laktasyonda meme görüntüleme"
+  },
+  {
+    "year": 2024,
+    "category": "Breast Imaging",
+    "title": "Cystic Breast Lesions On Ultrasonography: The Good, The Bad, And The Ugly",
+    "id": "2024-breast-imaging-cystic-breast-lesions-on-ultrasonography-the-good-the-bad-and-the-ugly",
+    "titleTr": "Ultrasonografide kistik meme lezyonları: iyi, kötü ve çirkin"
+  },
+  {
+    "year": 2024,
+    "category": "Breast Imaging",
+    "title": "Imaging Breast Implants And Associated Abnormalities",
+    "id": "2024-breast-imaging-imaging-breast-implants-and-associated-abnormalities",
+    "titleTr": "Meme implantları ve ilişkili anormalliklerin görüntülenmesi"
+  },
+  {
+    "year": 2024,
+    "category": "Breast Imaging",
+    "title": "Imaging Of Granulomatous Breast Diseases",
+    "id": "2024-breast-imaging-imaging-of-granulomatous-breast-diseases",
+    "titleTr": "Granülomatöz meme hastalıklarının görüntülemesi"
+  },
+  {
+    "year": 2024,
+    "category": "Breast Imaging",
+    "title": "Pitfalls Of Breast MRI",
+    "id": "2024-breast-imaging-pitfalls-of-breast-mri",
+    "titleTr": "Meme MRG’sinin tuzakları"
+  },
+  {
+    "year": 2024,
+    "category": "Breast Imaging",
+    "title": "Radiographic Features And Management Of Benign Versus Malignant Pathology In Ectopic Breast Tissue",
+    "id": "2024-breast-imaging-radiographic-features-and-management-of-benign-versus-malignant-pathology-in-ect",
+    "titleTr": "Ektopik meme dokusunda benign ve malign patolojilerin radyografik özellikleri ve yönetimi"
+  },
+  {
+    "year": 2024,
+    "category": "Breast Imaging",
+    "title": "Sonographic Appearances Of Axillary Lymph Nodes: To Biopsy Or Not To Biopsy",
+    "id": "2024-breast-imaging-sonographic-appearances-of-axillary-lymph-nodes-to-biopsy-or-not-to-biopsy",
+    "titleTr": "Aksiller lenf nodlarının sonografik görünümleri: biyopsi mi, değil mi?"
+  },
+  {
+    "year": 2024,
+    "category": "Chest Imaging",
+    "title": "A Guide To Myocardial Viability Imaging On Cardiac MRI",
+    "id": "2024-chest-imaging-a-guide-to-myocardial-viability-imaging-on-cardiac-mri",
+    "titleTr": "Kardiyak MRG’de miyokardiyal viabilite görüntülemesi rehberi"
+  },
+  {
+    "year": 2024,
+    "category": "Chest Imaging",
+    "title": "A Review Of Idiopathic Interstitial Pneumonias",
+    "id": "2024-chest-imaging-a-review-of-idiopathic-interstitial-pneumonias",
+    "titleTr": "İdiyopatik interstisyel pnömonilere genel bakış"
+  },
+  {
+    "year": 2024,
+    "category": "Chest Imaging",
+    "title": "Anomalous Origins Of Coronary Arteries: A Clinical Conundrum",
+    "id": "2024-chest-imaging-anomalous-origins-of-coronary-arteries-a-clinical-conundrum",
+    "titleTr": "Koroner arterlerin anomalöz kökenleri: klinik bir bilmece"
+  },
+  {
+    "year": 2024,
+    "category": "Chest Imaging",
+    "title": "Approach To HRCT: A Focus On ILD",
+    "id": "2024-chest-imaging-approach-to-hrct-a-focus-on-ild",
+    "titleTr": "Yüksek çözünürlüklü BT’ye yaklaşım: interstisyel akciğer hastalıklarına odaklanma"
+  },
+  {
+    "year": 2024,
+    "category": "Chest Imaging",
+    "title": "Benign And Malignant Thymic Masses",
+    "id": "2024-chest-imaging-benign-and-malignant-thymic-masses",
+    "titleTr": "Benign ve malign timik kitleler"
+  },
+  {
+    "year": 2024,
+    "category": "Chest Imaging",
+    "title": "Coronary Artery Calcification In Lung Cancer Screening",
+    "id": "2024-chest-imaging-coronary-artery-calcification-in-lung-cancer-screening",
+    "titleTr": "Akciğer kanseri taramasında koroner arter kalsifikasyonu"
+  },
+  {
+    "year": 2024,
+    "category": "Chest Imaging",
+    "title": "High Risk Plaques In Coronary Artery Disease On CTCA",
+    "id": "2024-chest-imaging-high-risk-plaques-in-coronary-artery-disease-on-ctca",
+    "titleTr": "BT koroner anjiyografide koroner arter hastalığında yüksek riskli plaklar"
+  },
+  {
+    "year": 2024,
+    "category": "Chest Imaging",
+    "title": "The Diaphragm: What The Radiologist Needs To Know?",
+    "id": "2024-chest-imaging-the-diaphragm-what-the-radiologist-needs-to-know",
+    "titleTr": "Diyafram: radyoloğun bilmesi gerekenler"
+  },
+  {
+    "year": 2024,
+    "category": "Chest Imaging",
+    "title": "The Hole Picture: A Beginner's Guide To Diaphragmatic Hernias",
+    "id": "2024-chest-imaging-the-hole-picture-a-beginner-s-guide-to-diaphragmatic-hernias",
+    "titleTr": "Deliğin tüm resmi: diyafragmatik hernilere başlangıç rehberi"
+  },
+  {
+    "year": 2024,
+    "category": "Chest Imaging",
+    "title": "Wormy Wonders: A Pictorial Review Of Thoracic Cystic Echinococcosis",
+    "id": "2024-chest-imaging-wormy-wonders-a-pictorial-review-of-thoracic-cystic-echinococcosis",
+    "titleTr": "Kurtlu harikalar: torasik kistik ekinokokkozun resimli derlemesi"
+  },
+  {
+    "year": 2024,
+    "category": "Head & Neck Imaging",
+    "title": "A Primer On Neck Ultrasound",
+    "id": "2024-head-neck-imaging-a-primer-on-neck-ultrasound",
+    "titleTr": "Boyun ultrasonografisine giriş"
+  },
+  {
+    "year": 2024,
+    "category": "Head & Neck Imaging",
+    "title": "Clinical And Radiological Review Of Nasopharyngeal Carcinoma",
+    "id": "2024-head-neck-imaging-clinical-and-radiological-review-of-nasopharyngeal-carcinoma",
+    "titleTr": "Nazofarenks karsinomunun klinik ve radyolojik derlemesi"
+  },
+  {
+    "year": 2024,
+    "category": "Head & Neck Imaging",
+    "title": "Imaging Congenital Malformation Of External And Middle Ear: What To Evaluate In HRCT Temporal Bone?",
+    "id": "2024-head-neck-imaging-imaging-congenital-malformation-of-external-and-middle-ear-what-to-evaluate-in-h",
+    "titleTr": "Dış ve orta kulağın konjenital malformasyonlarının görüntülenmesi: temporal kemik YÇBT’de ne değerlendirilmeli?"
+  },
+  {
+    "year": 2024,
+    "category": "Head & Neck Imaging",
+    "title": "Intraorbital Detachments - Keeping An Eye With Ultrasound",
+    "id": "2024-head-neck-imaging-intraorbital-detachments-keeping-an-eye-with-ultrasound",
+    "titleTr": "İntraorbital dekolmanlar: ultrasonla gözden kaçırmamak"
+  },
+  {
+    "year": 2024,
+    "category": "Head & Neck Imaging",
+    "title": "Navigating The Labyrinth: Approach To CT Temporal Bones",
+    "id": "2024-head-neck-imaging-navigating-the-labyrinth-approach-to-ct-temporal-bones",
+    "titleTr": "Labirentte yol almak: temporal kemik BT’ye yaklaşım"
+  },
+  {
+    "year": 2024,
+    "category": "Head & Neck Imaging",
+    "title": "Ossicles In 3D: Understanding The Ossicular Chain",
+    "id": "2024-head-neck-imaging-ossicles-in-3d-understanding-the-ossicular-chain",
+    "titleTr": "Üç boyutta kemikçikler: ossiküler zinciri anlamak"
+  },
+  {
+    "year": 2024,
+    "category": "Head & Neck Imaging",
+    "title": "Salivary Gland Neoplasms: The Good, The Bad And The Ugly",
+    "id": "2024-head-neck-imaging-salivary-gland-neoplasms-the-good-the-bad-and-the-ugly",
+    "titleTr": "Tükürük bezi neoplazileri: iyi, kötü ve çirkin"
+  },
+  {
+    "year": 2024,
+    "category": "Head & Neck Imaging",
+    "title": "Skull Base - Tumors And Tumor-Like Lesions",
+    "id": "2024-head-neck-imaging-skull-base-tumors-and-tumor-like-lesions",
+    "titleTr": "Kafa tabanı: tümörler ve tümör benzeri lezyonlar"
+  },
+  {
+    "year": 2024,
+    "category": "Head & Neck Imaging",
+    "title": "Sonographic Characterization Of Malignant Lymph Node: An Easy Guide",
+    "id": "2024-head-neck-imaging-sonographic-characterization-of-malignant-lymph-node-an-easy-guide",
+    "titleTr": "Malign lenf nodunun sonografik karakterizasyonu: kolay rehber"
+  },
+  {
+    "year": 2024,
+    "category": "Head & Neck Imaging",
+    "title": "What's All That Ringing About? A Practice-Guiding Review On Key Imaging Findings For Pulsatile Tinnitus",
+    "id": "2024-head-neck-imaging-what-s-all-that-ringing-about-a-practice-guiding-review-on-key-imaging-findings-",
+    "titleTr": "Bu çınlama neyin nesi? Pulsatil tinnitus için temel görüntüleme bulgularına pratik rehber"
+  },
+  {
+    "year": 2024,
+    "category": "Musculoskeletal Imaging",
+    "title": "Bone Tumors: A Practical Guide For Semiological Evaluation In X-Ray",
+    "id": "2024-musculoskeletal-imaging-bone-tumors-a-practical-guide-for-semiological-evaluation-in-x-ray",
+    "titleTr": "Kemik tümörleri: grafide semiyolojik değerlendirme için pratik rehber"
+  },
+  {
+    "year": 2024,
+    "category": "Musculoskeletal Imaging",
+    "title": "Carpal Instability: Anatomy And Radiographic Findings",
+    "id": "2024-musculoskeletal-imaging-carpal-instability-anatomy-and-radiographic-findings",
+    "titleTr": "Karpal instabilite: anatomi ve radyografik bulgular"
+  },
+  {
+    "year": 2024,
+    "category": "Musculoskeletal Imaging",
+    "title": "Common Lumps And Bumps: A Guide To Sonographic Features",
+    "id": "2024-musculoskeletal-imaging-common-lumps-and-bumps-a-guide-to-sonographic-features",
+    "titleTr": "Sık kitle ve şişlikler: sonografik özellikler rehberi"
+  },
+  {
+    "year": 2024,
+    "category": "Musculoskeletal Imaging",
+    "title": "Off The Cuff: A Guide To Rotator Cuff Tears",
+    "id": "2024-musculoskeletal-imaging-off-the-cuff-a-guide-to-rotator-cuff-tears",
+    "titleTr": "Manşet dışı: rotator manşet yırtıkları rehberi"
+  },
+  {
+    "year": 2024,
+    "category": "Musculoskeletal Imaging",
+    "title": "Occipital Vertebrae: Fracture Mimics At The Craniovertebral Junction",
+    "id": "2024-musculoskeletal-imaging-occipital-vertebrae-fracture-mimics-at-the-craniovertebral-junction",
+    "titleTr": "Oksipital vertebra: kraniyovertebral bileşkede fraktür taklitçileri"
+  },
+  {
+    "year": 2024,
+    "category": "Musculoskeletal Imaging",
+    "title": "Permanent Soft Tissue Fillers: A Practical Guide For Reporting",
+    "id": "2024-musculoskeletal-imaging-permanent-soft-tissue-fillers-a-practical-guide-for-reporting",
+    "titleTr": "Kalıcı yumuşak doku dolguları: raporlama için pratik rehber"
+  },
+  {
+    "year": 2024,
+    "category": "Musculoskeletal Imaging",
+    "title": "Solitary Bone Lesions: A Breakdown Of The Bone-RADS v2023 Risk Stratification System For Radiographic Imaging",
+    "id": "2024-musculoskeletal-imaging-solitary-bone-lesions-a-breakdown-of-the-bone-rads-v2023-risk-stratification-sys",
+    "titleTr": "Soliter kemik lezyonları: radyografik görüntülemede Bone-RADS 2023 risk sınıflamasının açıklaması"
+  },
+  {
+    "year": 2024,
+    "category": "Musculoskeletal Imaging",
+    "title": "The Wrist X-Ray: Anatomy, Approach, And What Not To Miss",
+    "id": "2024-musculoskeletal-imaging-the-wrist-x-ray-anatomy-approach-and-what-not-to-miss",
+    "titleTr": "El bileği grafisi: anatomi, yaklaşım ve kaçırılmaması gerekenler"
+  },
+  {
+    "year": 2024,
+    "category": "Musculoskeletal Imaging",
+    "title": "Unraveling The Secrets Of Spine Metrics",
+    "id": "2024-musculoskeletal-imaging-unraveling-the-secrets-of-spine-metrics",
+    "titleTr": "Omurga ölçümlerinin sırlarını çözmek"
+  },
+  {
+    "year": 2024,
+    "category": "Neuroradiology",
+    "title": "Anatomy & Pathology Of Lumbosacral Plexus",
+    "id": "2024-neuroradiology-anatomy-pathology-of-lumbosacral-plexus",
+    "titleTr": "Lumbosakral pleksusun anatomisi ve patolojisi"
+  },
+  {
+    "year": 2024,
+    "category": "Neuroradiology",
+    "title": "Beneath The Bone: Exploring Lytic Lesions Of The Skull",
+    "id": "2024-neuroradiology-beneath-the-bone-exploring-lytic-lesions-of-the-skull",
+    "titleTr": "Kemiğin altında: kafatasının litik lezyonlarını keşfetmek"
+  },
+  {
+    "year": 2024,
+    "category": "Neuroradiology",
+    "title": "Beyond The Bones: Identifying Traumatic Spinal Ligamentous Injury",
+    "id": "2024-neuroradiology-beyond-the-bones-identifying-traumatic-spinal-ligamentous-injury",
+    "titleTr": "Kemiklerin ötesinde: travmatik spinal ligamentöz yaralanmayı tanımak"
+  },
+  {
+    "year": 2024,
+    "category": "Neuroradiology",
+    "title": "Beyond The Surface: Imaging The Hippocampus",
+    "id": "2024-neuroradiology-beyond-the-surface-imaging-the-hippocampus",
+    "titleTr": "Yüzeyin ötesinde: hipokampus görüntülemesi"
+  },
+  {
+    "year": 2024,
+    "category": "Neuroradiology",
+    "title": "Cerebellopontine Angle Pathologies: It's the SAME Thing",
+    "id": "2024-neuroradiology-cerebellopontine-angle-pathologies-it-s-the-same-thing",
+    "titleTr": "Serebellopontin açı patolojileri: SAME yaklaşımı"
+  },
+  {
+    "year": 2024,
+    "category": "Neuroradiology",
+    "title": "Diagnostic Approach To Cerebral Asymmetries: From The Obvious To The Complex",
+    "id": "2024-neuroradiology-diagnostic-approach-to-cerebral-asymmetries-from-the-obvious-to-the-complex",
+    "titleTr": "Serebral asimetrilere tanısal yaklaşım: bariz olandan karmaşığa"
+  },
+  {
+    "year": 2024,
+    "category": "Neuroradiology",
+    "title": "DWI: A Great Help For The Differential Diagnosis Of Intracranial Lesions",
+    "id": "2024-neuroradiology-dwi-a-great-help-for-the-differential-diagnosis-of-intracranial-lesions",
+    "titleTr": "DWI: intrakraniyal lezyonların ayırıcı tanısında büyük yardımcı"
+  },
+  {
+    "year": 2024,
+    "category": "Neuroradiology",
+    "title": "Imaging Considerations In Arterial Ischemic Stroke",
+    "id": "2024-neuroradiology-imaging-considerations-in-arterial-ischemic-stroke",
+    "titleTr": "Arteriyel iskemik inmede görüntüleme değerlendirmeleri"
+  },
+  {
+    "year": 2024,
+    "category": "Neuroradiology",
+    "title": "Imaging Of Facial Nerve Disorders With Clinical Correlation: A Pictorial Review",
+    "id": "2024-neuroradiology-imaging-of-facial-nerve-disorders-with-clinical-correlation-a-pictorial-review",
+    "titleTr": "Fasiyal sinir hastalıklarının klinik korelasyonla görüntülenmesi: resimli derleme"
+  },
+  {
+    "year": 2024,
+    "category": "Neuroradiology",
+    "title": "Un-Clipping Perivascular Enhancement: It's More Than Just CLIPPERS!",
+    "id": "2024-neuroradiology-un-clipping-perivascular-enhancement-it-s-more-than-just-clippers",
+    "titleTr": "Perivasküler kontrastlanmayı CLIPPERS’tan ayırmak: CLIPPERS’tan fazlası"
+  },
+  {
+    "year": 2024,
+    "category": "Nuclear Medicine",
+    "title": "Emerging PET/CT Tracers: What To Expect?",
+    "id": "2024-nuclear-medicine-emerging-pet-ct-tracers-what-to-expect",
+    "titleTr": "Gelişmekte olan PET-BT izleyicileri: ne beklemeli?"
+  },
+  {
+    "year": 2024,
+    "category": "Nuclear Medicine",
+    "title": "FDG PET/ Perfusion SPECT In Detection Of Cardiac Sarcoidosis",
+    "id": "2024-nuclear-medicine-fdg-pet-perfusion-spect-in-detection-of-cardiac-sarcoidosis",
+    "titleTr": "Kardiyak sarkoidoz saptanmasında FDG PET ve perfüzyon SPECT"
+  },
+  {
+    "year": 2024,
+    "category": "Nuclear Medicine",
+    "title": "Imaging Of ATTR Cardiac Amyloidosis",
+    "id": "2024-nuclear-medicine-imaging-of-attr-cardiac-amyloidosis",
+    "titleTr": "ATTR kardiyak amiloidozun görüntülemesi"
+  },
+  {
+    "year": 2024,
+    "category": "Nuclear Medicine",
+    "title": "Molecular Imaging Of Neuro-Degenerative Diseases",
+    "id": "2024-nuclear-medicine-molecular-imaging-of-neuro-degenerative-diseases",
+    "titleTr": "Nörodejeneratif hastalıkların moleküler görüntülemesi"
+  },
+  {
+    "year": 2024,
+    "category": "Nuclear Medicine",
+    "title": "Oncology FDG PET/CT: How Do We Read Them",
+    "id": "2024-nuclear-medicine-oncology-fdg-pet-ct-how-do-we-read-them",
+    "titleTr": "Onkolojik FDG PET-BT: nasıl okumalıyız?"
+  },
+  {
+    "year": 2024,
+    "category": "Nuclear Medicine",
+    "title": "PSMA PET: Recognize The Ganglia",
+    "id": "2024-nuclear-medicine-psma-pet-recognize-the-ganglia",
+    "titleTr": "PSMA PET: ganglionları tanı"
+  },
+  {
+    "year": 2024,
+    "category": "Nuclear Medicine",
+    "title": "Role Of F18-FET PET Imaging In The Assessment Of Indeterminate Intracranial Lesions",
+    "id": "2024-nuclear-medicine-role-of-f18-fet-pet-imaging-in-the-assessment-of-indeterminate-intracranial-lesi",
+    "titleTr": "Belirsiz intrakraniyal lezyonların değerlendirilmesinde F18-FET PET görüntülemenin rolü"
+  },
+  {
+    "year": 2024,
+    "category": "Nuclear Medicine",
+    "title": "The Hot Topic - Technetium 99m Pertechnetate Imaging In Hyperthyroidism",
+    "id": "2024-nuclear-medicine-the-hot-topic-technetium-99m-pertechnetate-imaging-in-hyperthyroidism",
+    "titleTr": "Sıcak konu: hipertiroidide Teknesyum-99m perteknetat görüntüleme"
+  },
+  {
+    "year": 2024,
+    "category": "Obstetrics & Gynecology",
+    "title": "IIB Or Not IIB: Imaging Of Cervical Cancer",
+    "id": "2024-obstetrics-gynecology-iib-or-not-iib-imaging-of-cervical-cancer",
+    "titleTr": "IIB mi değil mi: serviks kanserinin görüntülenmesi"
+  },
+  {
+    "year": 2024,
+    "category": "Obstetrics & Gynecology",
+    "title": "Acute Abdominal Pain In The Postpartum Patient: Delivery A Diagnosis",
+    "id": "2024-obstetrics-gynecology-acute-abdominal-pain-in-the-postpartum-patient-delivery-a-diagnosis",
+    "titleTr": "Postpartum hastada akut abdominal ağrı: tanıyı doğurtmak"
+  },
+  {
+    "year": 2024,
+    "category": "Obstetrics & Gynecology",
+    "title": "Locating Ectopic Pregnancies: A Radiological Quest",
+    "id": "2024-obstetrics-gynecology-locating-ectopic-pregnancies-a-radiological-quest",
+    "titleTr": "Ektopik gebelikleri lokalize etmek: radyolojik arayış"
+  },
+  {
+    "year": 2024,
+    "category": "Obstetrics & Gynecology",
+    "title": "MR Imaging Of Endometriosis",
+    "id": "2024-obstetrics-gynecology-mr-imaging-of-endometriosis",
+    "titleTr": "Endometriozisin MRG ile görüntülenmesi"
+  },
+  {
+    "year": 2024,
+    "category": "Obstetrics & Gynecology",
+    "title": "Obstetric Ultrasound: Increasing Your Chances Of Diagnosing Fetal Anomaly",
+    "id": "2024-obstetrics-gynecology-obstetric-ultrasound-increasing-your-chances-of-diagnosing-fetal-anomaly",
+    "titleTr": "Obstetrik ultrason: fetal anomali tanı şansını artırmak"
+  },
+  {
+    "year": 2024,
+    "category": "Obstetrics & Gynecology",
+    "title": "Placental Invasion! What You Need To Know About Placenta Accreta Spectrum",
+    "id": "2024-obstetrics-gynecology-placental-invasion-what-you-need-to-know-about-placenta-accreta-spectrum",
+    "titleTr": "Plasental invazyon! Plasenta akreta spektrumu hakkında bilmen gerekenler"
+  },
+  {
+    "year": 2024,
+    "category": "Obstetrics & Gynecology",
+    "title": "Unraveling Molar Pregnancy",
+    "id": "2024-obstetrics-gynecology-unraveling-molar-pregnancy",
+    "titleTr": "Molar gebeliği çözümlemek"
+  },
+  {
+    "year": 2024,
+    "category": "Obstetrics & Gynecology",
+    "title": "Visualizing Uterine Fibroids: Classification, Imaging And Red Flag Features",
+    "id": "2024-obstetrics-gynecology-visualizing-uterine-fibroids-classification-imaging-and-red-flag-features",
+    "titleTr": "Uterin fibroidleri görüntülemek: sınıflama, görüntüleme ve alarm bulguları"
+  },
+  {
+    "year": 2024,
+    "category": "Pediatric Imaging",
+    "title": "BBBBaby Not Breathing! A Postnatal Diagnosis Of Congenital Diaphragmatic Hernia",
+    "id": "2024-pediatric-imaging-bbbbaby-not-breathing-a-postnatal-diagnosis-of-congenital-diaphragmatic-hernia",
+    "titleTr": "Bebek nefes almıyor! Konjenital diyafragmatik herninin postnatal tanısı"
+  },
+  {
+    "year": 2024,
+    "category": "Pediatric Imaging",
+    "title": "Encephalocele: What A Radiologist Needs To Report",
+    "id": "2024-pediatric-imaging-encephalocele-what-a-radiologist-needs-to-report",
+    "titleTr": "Ensefalosel: radyoloğun raporlaması gerekenler"
+  },
+  {
+    "year": 2024,
+    "category": "Pediatric Imaging",
+    "title": "Finding And Staging Neuroblastoma",
+    "id": "2024-pediatric-imaging-finding-and-staging-neuroblastoma",
+    "titleTr": "Nöroblastomu bulmak ve evrelemek"
+  },
+  {
+    "year": 2024,
+    "category": "Pediatric Imaging",
+    "title": "Hypoxic-Ischemic Encephalopathy In Neonates: How To Recognize The Abnormal On Brain MRI",
+    "id": "2024-pediatric-imaging-hypoxic-ischemic-encephalopathy-in-neonates-how-to-recognize-the-abnormal-on-bra",
+    "titleTr": "Yenidoğanda hipoksik-iskemik ensefalopati: beyin MRG’de anormal bulguyu tanımak"
+  },
+  {
+    "year": 2024,
+    "category": "Pediatric Imaging",
+    "title": "Macrocephaly: Survival Guide",
+    "id": "2024-pediatric-imaging-macrocephaly-survival-guide",
+    "titleTr": "Makrosefali: hayatta kalma rehberi"
+  },
+  {
+    "year": 2024,
+    "category": "Pediatric Imaging",
+    "title": "Pediatric Bone Lesions: A Pictorial Review",
+    "id": "2024-pediatric-imaging-pediatric-bone-lesions-a-pictorial-review",
+    "titleTr": "Pediatrik kemik lezyonları: resimli derleme"
+  },
+  {
+    "year": 2024,
+    "category": "Pediatric Imaging",
+    "title": "The Many Versions Of Monteggia Variants",
+    "id": "2024-pediatric-imaging-the-many-versions-of-monteggia-variants",
+    "titleTr": "Monteggia varyantlarının birçok versiyonu"
+  },
+  {
+    "year": 2024,
+    "category": "Pediatric Imaging",
+    "title": "What's Happening In This Lung? Atypical Presentations Of Bronchopulmonary Malformations",
+    "id": "2024-pediatric-imaging-what-s-happening-in-this-lung-atypical-presentations-of-bronchopulmonary-malform",
+    "titleTr": "Bu akciğerde ne oluyor? Bronkopulmoner malformasyonların atipik sunumları"
+  },
+  {
+    "year": 2024,
+    "category": "Vascular & Intervention",
+    "title": "Cerebral Arteriovenous Malformation: Complexity Made Simple",
+    "id": "2024-vascular-intervention-cerebral-arteriovenous-malformation-complexity-made-simple",
+    "titleTr": "Serebral arteriyovenöz malformasyon: karmaşıklığı basitleştirmek"
+  },
+  {
+    "year": 2024,
+    "category": "Vascular & Intervention",
+    "title": "Doppler Ultrasound In Vascular Erectile Dysfunction",
+    "id": "2024-vascular-intervention-doppler-ultrasound-in-vascular-erectile-dysfunction",
+    "titleTr": "Vasküler erektil disfonksiyonda Doppler ultrasonografi"
+  },
+  {
+    "year": 2024,
+    "category": "Vascular & Intervention",
+    "title": "Endovascular Approaches For IIH",
+    "id": "2024-vascular-intervention-endovascular-approaches-for-iih",
+    "titleTr": "İdiyopatik intrakraniyal hipertansiyonda endovasküler yaklaşımlar"
+  },
+  {
+    "year": 2024,
+    "category": "Vascular & Intervention",
+    "title": "No Right Or Wrong Aortic Arch",
+    "id": "2024-vascular-intervention-no-right-or-wrong-aortic-arch",
+    "titleTr": "Doğru ya da yanlış aort arkı yok"
+  },
+  {
+    "year": 2024,
+    "category": "Vascular & Intervention",
+    "title": "Pelvic Venous Congestion Syndrome",
+    "id": "2024-vascular-intervention-pelvic-venous-congestion-syndrome",
+    "titleTr": "Pelvik venöz konjesyon sendromu"
+  },
+  {
+    "year": 2024,
+    "category": "Vascular & Intervention",
+    "title": "Peripheral Arterial Disease: A Review Of The Medical, Endovascular And Surgical Management",
+    "id": "2024-vascular-intervention-peripheral-arterial-disease-a-review-of-the-medical-endovascular-and-surgical-ma",
+    "titleTr": "Periferik arter hastalığı: medikal, endovasküler ve cerrahi yönetimin derlemesi"
+  },
+  {
+    "year": 2024,
+    "category": "Vascular & Intervention",
+    "title": "Transhepatic Arterial Chemoembolization: Pearls And Pitfalls",
+    "id": "2024-vascular-intervention-transhepatic-arterial-chemoembolization-pearls-and-pitfalls",
+    "titleTr": "Transhepatik arteriyel kemoembolizasyon: püf noktaları ve tuzaklar"
+  },
+  {
+    "year": 2024,
+    "category": "Vascular & Intervention",
+    "title": "Ultrasound Assessment Of Hemodialysis Arterio-Venous Fistula Made Easy",
+    "id": "2024-vascular-intervention-ultrasound-assessment-of-hemodialysis-arterio-venous-fistula-made-easy",
+    "titleTr": "Hemodiyaliz arteriyovenöz fistülünün ultrasonografik değerlendirmesini kolaylaştırmak"
+  },
+  {
+    "year": 2024,
+    "category": "Vascular & Intervention",
+    "title": "Uterine Arteriovenous Malformation - Diagnosis And Treatment",
+    "id": "2024-vascular-intervention-uterine-arteriovenous-malformation-diagnosis-and-treatment",
+    "titleTr": "Uterin arteriyovenöz malformasyon: tanı ve tedavi"
+  },
+  {
+    "year": 2023,
+    "category": "Neuroradiology",
+    "title": "Brachial plexus: myelinated noodles",
+    "id": "2023-neuroradiology-brachial-plexus-myelinated-noodles",
+    "titleTr": "Brakiyal pleksus: miyelinli erişteler"
+  },
+  {
+    "year": 2023,
+    "category": "Neuroradiology",
+    "title": "CSF overshunting: a ventricular drainage complication that sucks!",
+    "id": "2023-neuroradiology-csf-overshunting-a-ventricular-drainage-complication-that-sucks",
+    "titleTr": "BOS aşırı şantlanması: ventriküler drenajın “emen” komplikasyonu"
+  },
+  {
+    "year": 2023,
+    "category": "Neuroradiology",
+    "title": "Deep grey matter - a guide to MRI signal changes",
+    "id": "2023-neuroradiology-deep-grey-matter-a-guide-to-mri-signal-changes",
+    "titleTr": "Derin gri cevher: MRG sinyal değişiklikleri rehberi"
+  },
+  {
+    "year": 2023,
+    "category": "Neuroradiology",
+    "title": "Intracranial arterial variants: morphological classification",
+    "id": "2023-neuroradiology-intracranial-arterial-variants-morphological-classification",
+    "titleTr": "İntrakraniyal arteriyel varyantlar: morfolojik sınıflama"
+  },
+  {
+    "year": 2023,
+    "category": "Neuroradiology",
+    "title": "Role of MRI in neurodegenerative disease",
+    "id": "2023-neuroradiology-role-of-mri-in-neurodegenerative-disease",
+    "titleTr": "Nörodejeneratif hastalıkta MRG’nin rolü"
+  },
+  {
+    "year": 2023,
+    "category": "Neuroradiology",
+    "title": "Sellar region: a brief look into common pathologies",
+    "id": "2023-neuroradiology-sellar-region-a-brief-look-into-common-pathologies",
+    "titleTr": "Sellar bölge: sık patolojilere kısa bakış"
+  },
+  {
+    "year": 2023,
+    "category": "Neuroradiology",
+    "title": "The six syndromes of the sixth cranial nerve",
+    "id": "2023-neuroradiology-the-six-syndromes-of-the-sixth-cranial-nerve",
+    "titleTr": "Altıncı kraniyal sinirin altı sendromu"
+  },
+  {
+    "year": 2023,
+    "category": "Neuroradiology",
+    "title": "The worst headache of my life: a review of imaging findings for subarachnoid hemorrhage",
+    "id": "2023-neuroradiology-the-worst-headache-of-my-life-a-review-of-imaging-findings-for-subarachnoid-hemo",
+    "titleTr": "Hayatımın en kötü baş ağrısı: subaraknoid kanamada görüntüleme bulguları derlemesi"
+  },
+  {
+    "year": 2023,
+    "category": "Neuroradiology",
+    "title": "WHO 2021 classification of brain tumors. what is new? what is gone?",
+    "id": "2023-neuroradiology-who-2021-classification-of-brain-tumors-what-is-new-what-is-gone",
+    "titleTr": "DSÖ 2021 beyin tümörleri sınıflaması: ne yeni, ne çıktı?"
+  },
+  {
+    "year": 2023,
+    "category": "Head & Neck Imaging",
+    "title": "A roadmap to reading CT sinuses",
+    "id": "2023-head-neck-imaging-a-roadmap-to-reading-ct-sinuses",
+    "titleTr": "BT sinüs okumak için yol haritası"
+  },
+  {
+    "year": 2023,
+    "category": "Head & Neck Imaging",
+    "title": "Clinical and radiological review of acute invasive fungal sinusitis",
+    "id": "2023-head-neck-imaging-clinical-and-radiological-review-of-acute-invasive-fungal-sinusitis",
+    "titleTr": "Akut invaziv fungal sinüzitin klinik ve radyolojik derlemesi"
+  },
+  {
+    "year": 2023,
+    "category": "Head & Neck Imaging",
+    "title": "Enhancing fort term memory: understanding instead of memorizing lefort fractures",
+    "id": "2023-head-neck-imaging-enhancing-fort-term-memory-understanding-instead-of-memorizing-lefort-fractures",
+    "titleTr": "Le Fort fraktürlerinde hafızayı güçlendirmek: ezberlemek yerine anlamak"
+  },
+  {
+    "year": 2023,
+    "category": "Head & Neck Imaging",
+    "title": "Identifying meningoceles, meningoencephaloceles, and CSF leaks and their clinical significance",
+    "id": "2023-head-neck-imaging-identifying-meningoceles-meningoencephaloceles-and-csf-leaks-and-their-clinical-",
+    "titleTr": "Meningosel, meningoensefalosel ve BOS kaçaklarını tanımak ve klinik önemleri"
+  },
+  {
+    "year": 2023,
+    "category": "Head & Neck Imaging",
+    "title": "Lucent lesions of the mandible: a pictorial review",
+    "id": "2023-head-neck-imaging-lucent-lesions-of-the-mandible-a-pictorial-review",
+    "titleTr": "Mandibulanın lusent lezyonları: resimli derleme"
+  },
+  {
+    "year": 2023,
+    "category": "Head & Neck Imaging",
+    "title": "MR imaging of TMJ dysfunction",
+    "id": "2023-head-neck-imaging-mr-imaging-of-tmj-dysfunction",
+    "titleTr": "TMJ disfonksiyonunun MRG ile görüntülenmesi"
+  },
+  {
+    "year": 2023,
+    "category": "Head & Neck Imaging",
+    "title": "Temporal bone imaging: a guide for radiology trainee",
+    "id": "2023-head-neck-imaging-temporal-bone-imaging-a-guide-for-radiology-trainee",
+    "titleTr": "Temporal kemik görüntüleme: radyoloji asistanı için rehber"
+  },
+  {
+    "year": 2023,
+    "category": "Head & Neck Imaging",
+    "title": "The CLOSE system: a roadmap for pre-operative imaging of the paranasal sinuses.",
+    "id": "2023-head-neck-imaging-the-close-system-a-roadmap-for-pre-operative-imaging-of-the-paranasal-sinuses",
+    "titleTr": "CLOSE sistemi: paranazal sinüslerin preoperatif görüntülemesi için yol haritası"
+  },
+  {
+    "year": 2023,
+    "category": "Head & Neck Imaging",
+    "title": "The tooth, the whole tooth, and nothing but the tooth",
+    "id": "2023-head-neck-imaging-the-tooth-the-whole-tooth-and-nothing-but-the-tooth",
+    "titleTr": "Diş, tüm diş ve yalnızca diş"
+  },
+  {
+    "year": 2023,
+    "category": "Head & Neck Imaging",
+    "title": "What in the cyst? a pictorial review of cystic lesions in the neck",
+    "id": "2023-head-neck-imaging-what-in-the-cyst-a-pictorial-review-of-cystic-lesions-in-the-neck",
+    "titleTr": "Bu kistin içinde ne var? Boyundaki kistik lezyonların resimli derlemesi"
+  },
+  {
+    "year": 2023,
+    "category": "Chest Imaging",
+    "title": "A guide to posterior mediastinal masses",
+    "id": "2023-chest-imaging-a-guide-to-posterior-mediastinal-masses",
+    "titleTr": "Posterior mediastinal kitleler rehberi"
+  },
+  {
+    "year": 2023,
+    "category": "Chest Imaging",
+    "title": "A review of coronary artery anomalies",
+    "id": "2023-chest-imaging-a-review-of-coronary-artery-anomalies",
+    "titleTr": "Koroner arter anomalileri derlemesi"
+  },
+  {
+    "year": 2023,
+    "category": "Chest Imaging",
+    "title": "Approach to mosaic attenuation",
+    "id": "2023-chest-imaging-approach-to-mosaic-attenuation",
+    "titleTr": "Mozaik atenüasyona yaklaşım"
+  },
+  {
+    "year": 2023,
+    "category": "Chest Imaging",
+    "title": "Asbestos and silica: exposing two common occupational lung diseases",
+    "id": "2023-chest-imaging-asbestos-and-silica-exposing-two-common-occupational-lung-diseases",
+    "titleTr": "Asbest ve silika: iki sık mesleki akciğer hastalığını ortaya koymak"
+  },
+  {
+    "year": 2023,
+    "category": "Chest Imaging",
+    "title": "Cardiac devices: designs and functions",
+    "id": "2023-chest-imaging-cardiac-devices-designs-and-functions",
+    "titleTr": "Kardiyak cihazlar: tasarımlar ve işlevler"
+  },
+  {
+    "year": 2023,
+    "category": "Chest Imaging",
+    "title": "Diffuse tracheal abnormalities - an overlooked diagnosis",
+    "id": "2023-chest-imaging-diffuse-tracheal-abnormalities-an-overlooked-diagnosis",
+    "titleTr": "Diffüz trakeal anormallikler: gözden kaçan tanı"
+  },
+  {
+    "year": 2023,
+    "category": "Chest Imaging",
+    "title": "HRCT: a radiologist's guide to expert interpretation",
+    "id": "2023-chest-imaging-hrct-a-radiologist-s-guide-to-expert-interpretation",
+    "titleTr": "YÇBT: uzman yorumlama için radyolog rehberi"
+  },
+  {
+    "year": 2023,
+    "category": "Chest Imaging",
+    "title": "Pulmonary consolidation - when it's more than just infection",
+    "id": "2023-chest-imaging-pulmonary-consolidation-when-it-s-more-than-just-infection",
+    "titleTr": "Pulmoner konsolidasyon: enfeksiyondan fazlası olduğunda"
+  },
+  {
+    "year": 2023,
+    "category": "Chest Imaging",
+    "title": "Radiological T staging of lung cancer: a pictorial review",
+    "id": "2023-chest-imaging-radiological-t-staging-of-lung-cancer-a-pictorial-review",
+    "titleTr": "Akciğer kanserinde radyolojik T evrelemesi: resimli derleme"
+  },
+  {
+    "year": 2023,
+    "category": "Chest Imaging",
+    "title": "Ultrasound use in traumatic pneumothorax",
+    "id": "2023-chest-imaging-ultrasound-use-in-traumatic-pneumothorax",
+    "titleTr": "Travmatik pnömotoraksta ultrason kullanımı"
+  },
+  {
+    "year": 2023,
+    "category": "Pediatric Imaging",
+    "title": "A concise guide to cranial ultrasound",
+    "id": "2023-pediatric-imaging-a-concise-guide-to-cranial-ultrasound",
+    "titleTr": "Kraniyal ultrason için kısa rehber"
+  },
+  {
+    "year": 2023,
+    "category": "Pediatric Imaging",
+    "title": "Avulsion injuries of the teenage pelvis and hips",
+    "id": "2023-pediatric-imaging-avulsion-injuries-of-the-teenage-pelvis-and-hips",
+    "titleTr": "Adölesan pelvis ve kalça avulsiyon yaralanmaları"
+  },
+  {
+    "year": 2023,
+    "category": "Pediatric Imaging",
+    "title": "Common pediatric kidney lesions",
+    "id": "2023-pediatric-imaging-common-pediatric-kidney-lesions",
+    "titleTr": "Sık pediatrik böbrek lezyonları"
+  },
+  {
+    "year": 2023,
+    "category": "Pediatric Imaging",
+    "title": "Pediatric abdominal emergencies",
+    "id": "2023-pediatric-imaging-pediatric-abdominal-emergencies",
+    "titleTr": "Pediatrik abdominal aciller"
+  },
+  {
+    "year": 2023,
+    "category": "Pediatric Imaging",
+    "title": "Pediatric bone maturation of the upper extremity",
+    "id": "2023-pediatric-imaging-pediatric-bone-maturation-of-the-upper-extremity",
+    "titleTr": "Üst ekstremitede pediatrik kemik matürasyonu"
+  },
+  {
+    "year": 2023,
+    "category": "Pediatric Imaging",
+    "title": "Pediatric imaging with photon-counting CT",
+    "id": "2023-pediatric-imaging-pediatric-imaging-with-photon-counting-ct",
+    "titleTr": "Foton sayımlı BT ile pediatrik görüntüleme"
+  },
+  {
+    "year": 2023,
+    "category": "Pediatric Imaging",
+    "title": "Pediatric venous malformations: a view beyond the blue",
+    "id": "2023-pediatric-imaging-pediatric-venous-malformations-a-view-beyond-the-blue",
+    "titleTr": "Pediatrik venöz malformasyonlar: mavinin ötesine bakış"
+  },
+  {
+    "year": 2023,
+    "category": "Pediatric Imaging",
+    "title": "Posterior fossa tumors in children: radiographics & radiogenomics",
+    "id": "2023-pediatric-imaging-posterior-fossa-tumors-in-children-radiographics-radiogenomics",
+    "titleTr": "Çocuklarda posterior fossa tümörleri: radyografik ve radyogenomik bakış"
+  },
+  {
+    "year": 2023,
+    "category": "Abdominal Imaging",
+    "title": "Characterization of focal liver lesions with CEUS",
+    "id": "2023-abdominal-imaging-characterization-of-focal-liver-lesions-with-ceus",
+    "titleTr": "Kontrastlı ultrasonografi ile fokal karaciğer lezyonlarının karakterizasyonu"
+  },
+  {
+    "year": 2023,
+    "category": "Abdominal Imaging",
+    "title": "CT evaluation of acute mesenteric ischemia: protocol, key imaging features and radiological staging",
+    "id": "2023-abdominal-imaging-ct-evaluation-of-acute-mesenteric-ischemia-protocol-key-imaging-features-and-rad",
+    "titleTr": "Akut mezenterik iskeminin BT değerlendirmesi: protokol, temel görüntüleme bulguları ve radyolojik evreleme"
+  },
+  {
+    "year": 2023,
+    "category": "Abdominal Imaging",
+    "title": "Cystic renal mass Bosniak classification version 2019 - pearls and pitfalls",
+    "id": "2023-abdominal-imaging-cystic-renal-mass-bosniak-classification-version-2019-pearls-and-pitfalls",
+    "titleTr": "Kistik renal kitlelerde Bosniak 2019 sınıflaması: püf noktaları ve tuzaklar"
+  },
+  {
+    "year": 2023,
+    "category": "Abdominal Imaging",
+    "title": "Hepatic adenomas - sorting the good from the bad",
+    "id": "2023-abdominal-imaging-hepatic-adenomas-sorting-the-good-from-the-bad",
+    "titleTr": "Hepatik adenomlar: iyi olanı kötüden ayırmak"
+  },
+  {
+    "year": 2023,
+    "category": "Abdominal Imaging",
+    "title": "Liver transplant, know your complications!",
+    "id": "2023-abdominal-imaging-liver-transplant-know-your-complications",
+    "titleTr": "Karaciğer transplantasyonu: komplikasyonlarını bil"
+  },
+  {
+    "year": 2023,
+    "category": "Abdominal Imaging",
+    "title": "Pancreatic adenocarcinoma: the role of CT in staging",
+    "id": "2023-abdominal-imaging-pancreatic-adenocarcinoma-the-role-of-ct-in-staging",
+    "titleTr": "Pankreatik adenokarsinom: evrelemede BT’nin rolü"
+  },
+  {
+    "year": 2023,
+    "category": "Abdominal Imaging",
+    "title": "Pancreatitis: pseudo-cysts, real-problems",
+    "id": "2023-abdominal-imaging-pancreatitis-pseudo-cysts-real-problems",
+    "titleTr": "Pankreatit: psödokistler, gerçek problemler"
+  },
+  {
+    "year": 2023,
+    "category": "Abdominal Imaging",
+    "title": "Radiological imaging for living donor liver transplant",
+    "id": "2023-abdominal-imaging-radiological-imaging-for-living-donor-liver-transplant",
+    "titleTr": "Canlı donör karaciğer transplantasyonu için radyolojik görüntüleme"
+  },
+  {
+    "year": 2023,
+    "category": "Abdominal Imaging",
+    "title": "The kidney conundrum - decoding perirenal infiltrative processes",
+    "id": "2023-abdominal-imaging-the-kidney-conundrum-decoding-perirenal-infiltrative-processes",
+    "titleTr": "Böbrek bilmecesi: perirenal infiltratif süreçleri çözümlemek"
+  },
+  {
+    "year": 2023,
+    "category": "Abdominal Imaging",
+    "title": "The roux-en-Y anastomosis imaging anatomy & complications",
+    "id": "2023-abdominal-imaging-the-roux-en-y-anastomosis-imaging-anatomy-complications",
+    "titleTr": "Roux-en-Y anastomozunun görüntüleme anatomisi ve komplikasyonları"
+  },
+  {
+    "year": 2023,
+    "category": "Obstetrics & Gynecology",
+    "title": "Imaging of the placenta: is it in the right place?",
+    "id": "2023-obstetrics-gynecology-imaging-of-the-placenta-is-it-in-the-right-place",
+    "titleTr": "Plasentanın görüntülenmesi: doğru yerde mi?"
+  },
+  {
+    "year": 2023,
+    "category": "Obstetrics & Gynecology",
+    "title": "Ovarian masses - using ultrasound and MRI to diagnose cancer",
+    "id": "2023-obstetrics-gynecology-ovarian-masses-using-ultrasound-and-mri-to-diagnose-cancer",
+    "titleTr": "Over kitleleri: kanser tanısında ultrason ve MRG kullanımı"
+  },
+  {
+    "year": 2023,
+    "category": "Obstetrics & Gynecology",
+    "title": "Ovarian stromal and sex cord tumors: reviewing common findings through an uncommon case",
+    "id": "2023-obstetrics-gynecology-ovarian-stromal-and-sex-cord-tumors-reviewing-common-findings-through-an-uncommo",
+    "titleTr": "Over stromal ve seks kord tümörleri: nadir bir olgu üzerinden sık bulguların gözden geçirilmesi"
+  },
+  {
+    "year": 2023,
+    "category": "Obstetrics & Gynecology",
+    "title": "The many faces of uterine leiomyomas: can you recognize them all?",
+    "id": "2023-obstetrics-gynecology-the-many-faces-of-uterine-leiomyomas-can-you-recognize-them-all",
+    "titleTr": "Uterin leiomyomların birçok yüzü: hepsini tanıyabilir misin?"
+  },
+  {
+    "year": 2023,
+    "category": "Musculoskeletal Imaging",
+    "title": "Discal hernia for beginners",
+    "id": "2023-musculoskeletal-imaging-discal-hernia-for-beginners",
+    "titleTr": "Başlangıç düzeyi için disk hernisi"
+  },
+  {
+    "year": 2023,
+    "category": "Musculoskeletal Imaging",
+    "title": "Lauge-Hansen classification system of ankle fractures",
+    "id": "2023-musculoskeletal-imaging-lauge-hansen-classification-system-of-ankle-fractures",
+    "titleTr": "Ayak bileği fraktürlerinde Lauge-Hansen sınıflama sistemi"
+  },
+  {
+    "year": 2023,
+    "category": "Musculoskeletal Imaging",
+    "title": "Lipomatous tumors: differentiating by a fat margin",
+    "id": "2023-musculoskeletal-imaging-lipomatous-tumors-differentiating-by-a-fat-margin",
+    "titleTr": "Lipomatöz tümörler: yağ marjına göre ayırmak"
+  },
+  {
+    "year": 2023,
+    "category": "Musculoskeletal Imaging",
+    "title": "Median nerve lipomatosis",
+    "id": "2023-musculoskeletal-imaging-median-nerve-lipomatosis",
+    "titleTr": "Median sinir lipomatozisi"
+  },
+  {
+    "year": 2023,
+    "category": "Musculoskeletal Imaging",
+    "title": "Orthopedic devices: how to describe them",
+    "id": "2023-musculoskeletal-imaging-orthopedic-devices-how-to-describe-them",
+    "titleTr": "Ortopedik cihazlar: nasıl tarif edilmeli?"
+  },
+  {
+    "year": 2023,
+    "category": "Musculoskeletal Imaging",
+    "title": "Supracondylar humeral fractures: how to recognize them",
+    "id": "2023-musculoskeletal-imaging-supracondylar-humeral-fractures-how-to-recognize-them",
+    "titleTr": "Suprakondiler humerus fraktürleri: nasıl tanınır?"
+  },
+  {
+    "year": 2023,
+    "category": "Musculoskeletal Imaging",
+    "title": "Suprascapular nerve impingement - culprits and mimics",
+    "id": "2023-musculoskeletal-imaging-suprascapular-nerve-impingement-culprits-and-mimics",
+    "titleTr": "Supraskapular sinir sıkışması: nedenler ve taklitçiler"
+  },
+  {
+    "year": 2023,
+    "category": "Musculoskeletal Imaging",
+    "title": "Thoraco-lumbar spinal fracture classification - no longer a pain in the back(side)!",
+    "id": "2023-musculoskeletal-imaging-thoraco-lumbar-spinal-fracture-classification-no-longer-a-pain-in-the-back-side",
+    "titleTr": "Torakolomber spinal fraktür sınıflaması: artık sırt ağrısı değil"
+  },
+  {
+    "year": 2023,
+    "category": "Musculoskeletal Imaging",
+    "title": "Traumatic hip injuries a checklist based approach to radiographs in pelvic trauma",
+    "id": "2023-musculoskeletal-imaging-traumatic-hip-injuries-a-checklist-based-approach-to-radiographs-in-pelvic-traum",
+    "titleTr": "Travmatik kalça yaralanmaları: pelvik travma grafilerine kontrol listesi temelli yaklaşım"
+  },
+  {
+    "year": 2023,
+    "category": "Vascular & Intervention",
+    "title": "Abdominal aortic aneurysm rupture, not only retroperitoneum",
+    "id": "2023-vascular-intervention-abdominal-aortic-aneurysm-rupture-not-only-retroperitoneum",
+    "titleTr": "Abdominal aort anevrizması rüptürü: sadece retroperiton değil"
+  },
+  {
+    "year": 2023,
+    "category": "Vascular & Intervention",
+    "title": "Acute aortic syndrome: CT imaging of a life-threatening emergency",
+    "id": "2023-vascular-intervention-acute-aortic-syndrome-ct-imaging-of-a-life-threatening-emergency",
+    "titleTr": "Akut aortik sendrom: yaşamı tehdit eden acilin BT görüntülemesi"
+  },
+  {
+    "year": 2023,
+    "category": "Vascular & Intervention",
+    "title": "Aortic aneurysms: the role of interventional radiology",
+    "id": "2023-vascular-intervention-aortic-aneurysms-the-role-of-interventional-radiology",
+    "titleTr": "Aort anevrizmaları: girişimsel radyolojinin rolü"
+  },
+  {
+    "year": 2023,
+    "category": "Vascular & Intervention",
+    "title": "Buried bumper syndrome - a rare but life-threatening complication of PEG insertion",
+    "id": "2023-vascular-intervention-buried-bumper-syndrome-a-rare-but-life-threatening-complication-of-peg-insertion",
+    "titleTr": "Gömülü bumper sendromu: PEG yerleştirilmesinin nadir ama yaşamı tehdit eden komplikasyonu"
+  },
+  {
+    "year": 2023,
+    "category": "Vascular & Intervention",
+    "title": "Kyphoplasty: the backbone of procedures",
+    "id": "2023-vascular-intervention-kyphoplasty-the-backbone-of-procedures",
+    "titleTr": "Kifoplasti: işlemlerin omurgası"
+  },
+  {
+    "year": 2023,
+    "category": "Vascular & Intervention",
+    "title": "Peripheral vascular malformations",
+    "id": "2023-vascular-intervention-peripheral-vascular-malformations",
+    "titleTr": "Periferik vasküler malformasyonlar"
+  },
+  {
+    "year": 2023,
+    "category": "Vascular & Intervention",
+    "title": "String of clinical pearls: distinguishing differentials for the 'string of pearls' sign in the abdomen",
+    "id": "2023-vascular-intervention-string-of-clinical-pearls-distinguishing-differentials-for-the-string-of-pearls-",
+    "titleTr": "Klinik inciler dizisi: abdomende “inci dizisi” bulgusunun ayırıcı tanılarını ayırmak"
+  },
+  {
+    "year": 2023,
+    "category": "Vascular & Intervention",
+    "title": "The Doppler wanderlust",
+    "id": "2023-vascular-intervention-the-doppler-wanderlust",
+    "titleTr": "Doppler gezginliği"
+  },
+  {
+    "year": 2023,
+    "category": "Vascular & Intervention",
+    "title": "Uterine fibroid management: a review of medical, surgical and minimally invasive options",
+    "id": "2023-vascular-intervention-uterine-fibroid-management-a-review-of-medical-surgical-and-minimally-invasive-o",
+    "titleTr": "Uterin fibroid yönetimi: medikal, cerrahi ve minimal invaziv seçeneklerin derlemesi"
+  },
+  {
+    "year": 2023,
+    "category": "Vascular & Intervention",
+    "title": "Vascular malformations - just go with the flow",
+    "id": "2023-vascular-intervention-vascular-malformations-just-go-with-the-flow",
+    "titleTr": "Vasküler malformasyonlar: akışın peşinden git"
+  },
+  {
+    "year": 2023,
+    "category": "Breast Imaging",
+    "title": "Abbreviated breast MRI: short is not always bad",
+    "id": "2023-breast-imaging-abbreviated-breast-mri-short-is-not-always-bad",
+    "titleTr": "Kısaltılmış meme MRG: kısa olan her zaman kötü değildir"
+  },
+  {
+    "year": 2023,
+    "category": "Breast Imaging",
+    "title": "Beyond the lump: a guide to understanding breast imaging pathology",
+    "id": "2023-breast-imaging-beyond-the-lump-a-guide-to-understanding-breast-imaging-pathology",
+    "titleTr": "Kitlenin ötesinde: meme görüntüleme patolojisini anlama rehberi"
+  },
+  {
+    "year": 2023,
+    "category": "Breast Imaging",
+    "title": "Breast calcifications: benign or malignant?",
+    "id": "2023-breast-imaging-breast-calcifications-benign-or-malignant",
+    "titleTr": "Meme kalsifikasyonları: benign mi malign mi?"
+  },
+  {
+    "year": 2023,
+    "category": "Breast Imaging",
+    "title": "Breast cancer mimickers",
+    "id": "2023-breast-imaging-breast-cancer-mimickers",
+    "titleTr": "Meme kanseri taklitçileri"
+  },
+  {
+    "year": 2023,
+    "category": "Breast Imaging",
+    "title": "Decrypting mammography: benign vs suspicious patterns",
+    "id": "2023-breast-imaging-decrypting-mammography-benign-vs-suspicious-patterns",
+    "titleTr": "Mamografiyi çözmek: benign ve şüpheli paternler"
+  },
+  {
+    "year": 2023,
+    "category": "Breast Imaging",
+    "title": "Imaging of breast cancer with pathologic correlations",
+    "id": "2023-breast-imaging-imaging-of-breast-cancer-with-pathologic-correlations",
+    "titleTr": "Meme kanserinin patolojik korelasyonlarla görüntülenmesi"
+  },
+  {
+    "year": 2023,
+    "category": "Breast Imaging",
+    "title": "Male breast pathology: tackling the riptides of benign and malignant lumps",
+    "id": "2023-breast-imaging-male-breast-pathology-tackling-the-riptides-of-benign-and-malignant-lumps",
+    "titleTr": "Erkek meme patolojisi: benign ve malign kitlelerin akıntılarıyla baş etmek"
+  },
+  {
+    "year": 2023,
+    "category": "Breast Imaging",
+    "title": "Mammogram blind spots",
+    "id": "2023-breast-imaging-mammogram-blind-spots",
+    "titleTr": "Mamografinin kör noktaları"
+  },
+  {
+    "year": 2023,
+    "category": "Breast Imaging",
+    "title": "Ultrasound characteristics of breast lesion",
+    "id": "2023-breast-imaging-ultrasound-characteristics-of-breast-lesion",
+    "titleTr": "Meme lezyonlarının ultrasonografik özellikleri"
+  },
+  {
+    "year": 2023,
+    "category": "Breast Imaging",
+    "title": "Vascular calcifications on mammography as a predictor of cardiovascular risk",
+    "id": "2023-breast-imaging-vascular-calcifications-on-mammography-as-a-predictor-of-cardiovascular-risk",
+    "titleTr": "Mamografide vasküler kalsifikasyonlar: kardiyovasküler risk belirteci"
+  },
+  {
+    "year": 2023,
+    "category": "Nuclear Medicine",
+    "title": "SPECT of bone lesions: making the unclear more clear",
+    "id": "2023-nuclear-medicine-spect-of-bone-lesions-making-the-unclear-more-clear",
+    "titleTr": "Kemik lezyonlarında SPECT: belirsizi daha net hale getirmek"
+  },
+  {
+    "year": 2023,
+    "category": "Nuclear Medicine",
+    "title": "Where is the uptake? bone scan and the evaluation of bone tumors",
+    "id": "2023-nuclear-medicine-where-is-the-uptake-bone-scan-and-the-evaluation-of-bone-tumors",
+    "titleTr": "Tutulum nerede? Kemik sintigrafisi ve kemik tümörlerinin değerlendirilmesi"
+  },
+  {
+    "year": 2023,
+    "category": "Nuclear Medicine",
+    "title": "DOTATATE-PET - points, pearls, and pitfalls",
+    "id": "2023-nuclear-medicine-dotatate-pet-points-pearls-and-pitfalls",
+    "titleTr": "DOTATATE PET: noktalar, inciler ve tuzaklar"
+  },
+  {
+    "year": 2023,
+    "category": "Nuclear Medicine",
+    "title": "PSMA PET CT: what the non-radionuclide radiologist needs to know",
+    "id": "2023-nuclear-medicine-psma-pet-ct-what-the-non-radionuclide-radiologist-needs-to-know",
+    "titleTr": "PSMA PET-BT: nükleer tıp dışı radyoloğun bilmesi gerekenler"
+  },
+  {
+    "year": 2023,
+    "category": "Nuclear Medicine",
+    "title": "FDG PET imaging of vasculitis",
+    "id": "2023-nuclear-medicine-fdg-pet-imaging-of-vasculitis",
+    "titleTr": "Vaskülitin FDG PET görüntülemesi"
+  },
+  {
+    "year": 2023,
+    "category": "Nuclear Medicine",
+    "title": "Patterns of granulomatous disease on FDG PET/CT",
+    "id": "2023-nuclear-medicine-patterns-of-granulomatous-disease-on-fdg-pet-ct",
+    "titleTr": "FDG PET-BT’de granülomatöz hastalık paternleri"
+  }
+];
+const STORE_KEY = 'emre_rposter_tracker_v1';
+let state = loadState();
+let activeCategory = 'all';
+let currentNoteId = null;
+
+const els = {
+  search: document.getElementById('search'),
+  yearFilter: document.getElementById('yearFilter'),
+  statusFilter: document.getElementById('statusFilter'),
+  sortMode: document.getElementById('sortMode'),
+  content: document.getElementById('content'),
+  visibleSummary: document.getElementById('visibleSummary'),
+  yearCards: document.getElementById('yearCards'),
+  catList: document.getElementById('catList'),
+  overallBar: document.getElementById('overallBar'),
+  overallLabel: document.getElementById('overallLabel'),
+  overallText: document.getElementById('overallText'),
+  statTotal: document.getElementById('statTotal'),
+  statDone: document.getElementById('statDone'),
+  statRemain: document.getElementById('statRemain'),
+  noteDialog: document.getElementById('noteDialog'),
+  noteTitle: document.getElementById('noteTitle'),
+  noteMeta: document.getElementById('noteMeta'),
+  noteText: document.getElementById('noteText'),
+  toast: document.getElementById('toast')
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return {done: {}, notes: {}, completedAt: {}};
+    const parsed = JSON.parse(raw);
+    return {done: parsed.done || {}, notes: parsed.notes || {}, completedAt: parsed.completedAt || {}};
+  } catch (e) {
+    return {done: {}, notes: {}, completedAt: {}};
+  }
+}
+function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+function pct(done, total) { return total ? Math.round((done / total) * 100) : 0; }
+function isDone(id) { return !!state.done[id]; }
+function hasNote(id) { return !!(state.notes[id] && state.notes[id].trim()); }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function normalize(s) { return String(s).toLocaleLowerCase('tr-TR'); }
+function searchUrl(title) { return 'https://www.google.com/search?btnI=1&q=' + encodeURIComponent('site:radiopaedia.org/courses/rposter/pages/ "' + title + '"'); }
+function todayStr() { return new Date().toISOString().slice(0,10); }
+
+function initFilters() {
+  const years = [...new Set(POSTERS.map(p => p.year))].sort((a,b)=>b-a);
+  els.yearFilter.innerHTML = '<option value="all">Tüm yıllar</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+}
+
+function getFiltered() {
+  const q = normalize(els.search.value.trim());
+  const yf = els.yearFilter.value;
+  const sf = els.statusFilter.value;
+  let arr = POSTERS.filter(p => {
+    const matchesQ = !q || normalize(`${p.title} ${p.titleTr || ''} ${p.category} ${p.year}`).includes(q);
+    const matchesY = yf === 'all' || String(p.year) === yf;
+    const matchesC = activeCategory === 'all' || p.category === activeCategory;
+    const matchesS = sf === 'all' || (sf === 'done' && isDone(p.id)) || (sf === 'unread' && !isDone(p.id)) || (sf === 'noted' && hasNote(p.id));
+    return matchesQ && matchesY && matchesC && matchesS;
+  });
+  const mode = els.sortMode.value;
+  arr.sort((a,b) => {
+    if (mode === 'unread-first') return Number(isDone(a.id)) - Number(isDone(b.id)) || b.year - a.year || a.category.localeCompare(b.category,'tr') || a.title.localeCompare(b.title,'tr');
+    if (mode === 'cat-year') return a.category.localeCompare(b.category,'tr') || b.year - a.year || a.title.localeCompare(b.title,'tr');
+    if (mode === 'title') return a.title.localeCompare(b.title,'tr') || b.year - a.year;
+    return b.year - a.year || a.category.localeCompare(b.category,'tr') || a.title.localeCompare(b.title,'tr');
+  });
+  return arr;
+}
+
+function renderStats() {
+  const total = POSTERS.length;
+  const done = POSTERS.filter(p => isDone(p.id)).length;
+  const remain = total - done;
+  const p = pct(done, total);
+  els.overallBar.style.width = p + '%';
+  els.overallLabel.textContent = p + '%';
+  els.overallText.textContent = `${done} / ${total} okundu`;
+  els.statTotal.textContent = total;
+  els.statDone.textContent = done;
+  els.statRemain.textContent = remain;
+
+  const years = [...new Set(POSTERS.map(p => p.year))].sort((a,b)=>b-a);
+  els.yearCards.innerHTML = years.map(y => {
+    const list = POSTERS.filter(p => p.year === y);
+    const d = list.filter(p => isDone(p.id)).length;
+    return `<button class="btn yearBtn" data-year="${y}"><span>${y}</span><span>${d}/${list.length} · ${pct(d,list.length)}%</span></button>`;
+  }).join('');
+  els.yearCards.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { els.yearFilter.value = btn.dataset.year; render(); }));
+
+  const cats = [...new Set(POSTERS.map(p => p.category))].sort((a,b)=>a.localeCompare(b,'tr'));
+  const allD = POSTERS.filter(p => isDone(p.id)).length;
+  let html = `<button class="catItem ${activeCategory==='all'?'active':''}" data-cat="all"><span>Tüm kategoriler</span><span>${allD}/${POSTERS.length}</span></button>`;
+  html += cats.map(c => {
+    const list = POSTERS.filter(p => p.category === c);
+    const d = list.filter(p => isDone(p.id)).length;
+    return `<button class="catItem ${activeCategory===c?'active':''}" data-cat="${escapeHtml(c)}"><span>${escapeHtml(c)}</span><span>${d}/${list.length}</span></button>`;
+  }).join('');
+  els.catList.innerHTML = html;
+  els.catList.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { activeCategory = btn.dataset.cat; render(); }));
+}
+
+function groupKey(p) {
+  const mode = els.sortMode.value;
+  if (mode === 'cat-year') return `${p.category} · ${p.year}`;
+  if (mode === 'title' || mode === 'unread-first') return `${p.year} · ${p.category}`;
+  return `${p.year} · ${p.category}`;
+}
+
+function renderContent() {
+  const arr = getFiltered();
+  els.visibleSummary.textContent = `${arr.length} poster gösteriliyor`;
+  if (!arr.length) {
+    els.content.innerHTML = `<div class="panel empty">Bu filtrelerle poster bulunamadı.</div>`;
+    return;
+  }
+  const groups = new Map();
+  for (const p of arr) {
+    const key = groupKey(p);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  }
+  els.content.innerHTML = [...groups.entries()].map(([key, items]) => {
+    const d = items.filter(p => isDone(p.id)).length;
+    const rows = items.map(p => {
+      const done = isDone(p.id);
+      const completed = state.completedAt[p.id] ? ` · ${state.completedAt[p.id]}` : '';
+      return `<article class="poster ${done?'done':''}" data-id="${p.id}" role="link" tabindex="0" title="Posteri yeni sekmede aç">
+        <input class="checkbox" type="checkbox" ${done?'checked':''} aria-label="Okundu">
+        <div>
+          <p class="posterTitle">${escapeHtml(p.title)}</p>
+          <p class="posterTitleTr">${escapeHtml(p.titleTr || '')}</p>
+          <div class="posterMeta"><span class="pill">${p.year}</span><span class="pill">${escapeHtml(p.category)}</span><span>${done ? 'Okundu' + completed : 'Okunmadı'}</span>${hasNote(p.id) ? '<span>📝 Not var</span>' : ''}</div>
+        </div>
+        <div class="actions">
+          <a class="btn small" href="${searchUrl(p.title)}" target="_blank" rel="noreferrer">Posteri aç</a>
+          <button class="btn small noteBtn ${hasNote(p.id)?'hasNote':''}">Not</button>
+        </div>
+      </article>`;
+    }).join('');
+    return `<section class="panel group"><div class="groupHeader"><span class="groupTitle">${escapeHtml(key)}</span><span class="groupMeta">${d}/${items.length} · ${pct(d, items.length)}%</span></div><div class="posterList">${rows}</div></section>`;
+  }).join('');
+
+  els.content.querySelectorAll('.poster').forEach(card => {
+    const id = card.dataset.id;
+    card.querySelector('.checkbox').addEventListener('change', e => {
+      if (e.target.checked) { state.done[id] = true; state.completedAt[id] = todayStr(); }
+      else { delete state.done[id]; delete state.completedAt[id]; }
+      saveState(); render();
+    });
+    card.querySelector('.noteBtn').addEventListener('click', (e) => { e.stopPropagation(); openNote(id); });
+    const openPoster = () => {
+      const p = POSTERS.find(x => x.id === id);
+      window.open(searchUrl(p.title), '_blank', 'noopener,noreferrer');
+    };
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('a, button, input, textarea, select, label')) return;
+      openPoster();
+    });
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') openPoster();
+    });
+  });
+}
+
+function render() { renderStats(); renderContent(); }
+
+function openNote(id) {
+  currentNoteId = id;
+  const p = POSTERS.find(x => x.id === id);
+  els.noteTitle.textContent = p.title;
+  els.noteMeta.textContent = `${p.year} · ${p.category}`;
+  els.noteText.value = state.notes[id] || '';
+  els.noteDialog.showModal();
+  setTimeout(() => els.noteText.focus(), 50);
+}
+function saveNote() {
+  if (!currentNoteId) return;
+  const val = els.noteText.value.trim();
+  if (val) state.notes[currentNoteId] = val;
+  else delete state.notes[currentNoteId];
+  saveState();
+  els.noteDialog.close();
+  toast('Not kaydedildi.');
+  render();
+}
+function toast(msg) {
+  els.toast.textContent = msg; els.toast.classList.add('show');
+  setTimeout(() => els.toast.classList.remove('show'), 2200);
+}
+
+function exportData() {
+  const payload = { exportedAt: new Date().toISOString(), app: 'Radiopaedia rPoster Takip', version: 1, state };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `rposter-takip-yedek-${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importData(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const payload = JSON.parse(reader.result);
+      const incoming = payload.state || payload;
+      if (!incoming || typeof incoming !== 'object') throw new Error('Geçersiz dosya');
+      state = {done: incoming.done || {}, notes: incoming.notes || {}, completedAt: incoming.completedAt || {}};
+      saveState(); render(); toast('Yedek içe aktarıldı.');
+    } catch (e) { alert('Yedek dosyası okunamadı.'); }
+  };
+  reader.readAsText(file);
+}
+
+function markVisible(done) {
+  const arr = getFiltered();
+  for (const p of arr) {
+    if (done) { state.done[p.id] = true; if (!state.completedAt[p.id]) state.completedAt[p.id] = todayStr(); }
+    else { delete state.done[p.id]; delete state.completedAt[p.id]; }
+  }
+  saveState(); render(); toast(done ? 'Görünen posterler okundu yapıldı.' : 'Görünen posterlerin tikleri kaldırıldı.');
+}
+function resetAll() {
+  if (!confirm('Tüm tikleri ve notları silmek istiyor musun?')) return;
+  state = {done: {}, notes: {}, completedAt: {}};
+  saveState(); render(); toast('Tüm takip sıfırlandı.');
+}
+
+['input','change'].forEach(evt => els.search.addEventListener(evt, render));
+els.yearFilter.addEventListener('change', render);
+els.statusFilter.addEventListener('change', render);
+els.sortMode.addEventListener('change', render);
+document.getElementById('markVisibleDone').addEventListener('click', () => markVisible(true));
+document.getElementById('markVisibleUnread').addEventListener('click', () => markVisible(false));
+document.getElementById('exportBtn').addEventListener('click', exportData);
+document.getElementById('resetBtn').addEventListener('click', resetAll);
+document.getElementById('importFile').addEventListener('change', e => e.target.files[0] && importData(e.target.files[0]));
+document.getElementById('saveNote').addEventListener('click', saveNote);
+document.getElementById('closeNote').addEventListener('click', () => els.noteDialog.close());
+els.noteDialog.addEventListener('cancel', () => { currentNoteId = null; });
+
+initFilters();
+render();
+</script>
+</body>
+</html>
